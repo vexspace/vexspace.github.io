@@ -1,0 +1,151 @@
+// 타임라인: 사진 N장 × 장면 길이 S, 크로스페이드 T. 각 장면은 켄 번즈(줌/팬) 모션.
+// 템플릿은 사진을 화면 전체(기본) 또는 photo(env)가 돌려주는 영역(아치/원/카드 등)에 담는다.
+import { TEMPLATES } from './templates.js';
+import * as FX from './effects.js';
+import { shapePath } from './kit.js';
+import { clamp, lerp, formatData, withTexts } from './util.js';
+
+// 장면마다 번갈아 쓰는 카메라 무빙 (z: 줌, px/py: 여백 대비 이동 -1~1)
+const MOTIONS = [
+  { z0: 1.0, z1: 1.12, px0: 0, px1: 0, py0: 0, py1: -0.3 },
+  { z0: 1.14, z1: 1.02, px0: 0, px1: 0, py0: 0, py1: 0 },
+  { z0: 1.1, z1: 1.12, px0: -0.8, px1: 0.8, py0: 0, py1: 0 },
+  { z0: 1.03, z1: 1.14, px0: 0.3, px1: -0.2, py0: 0.3, py1: -0.2 },
+  { z0: 1.12, z1: 1.1, px0: 0.8, px1: -0.8, py0: 0, py1: 0 },
+];
+
+export const DEFAULT_SETTINGS = {
+  template: 'classic', filter: 'auto', sceneDuration: 6, transition: 1.2,
+  motion: 1, fadeOut: true, color: 'auto',
+};
+
+export class Renderer {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.photos = [];
+    this.settings = { ...DEFAULT_SETTINGS };
+    this.data = formatData({});
+    this.texts = {}; // 사용자가 고친 글자: { [스타일 id]: { [원래 글자]: 새 글자 } }
+  }
+
+  /** 지금 스타일이 화면에 그리는 글자 목록(원래 글자, 등장 순서, 중복 제거). 시간에 따라 바뀌는 글자는 뺀다 */
+  collectTexts() {
+    const run = (t) => { const log = []; this.render(t, { still: true, log }); return log; };
+    const a = run(3), b = new Set(run(4.37));
+    return [...new Set(a)].filter((s) => b.has(s) && /[\p{L}\p{N}]/u.test(s));
+  }
+
+  get duration() {
+    const n = Math.max(1, this.photos.length);
+    const S = this.settings.sceneDuration;
+    const T = Math.min(this.settings.transition, S * 0.5);
+    return n * S - (n - 1) * T;
+  }
+
+  /** 영역 r 안에 t 시점의 사진(들)을 그린다. r.offset: 사진 순번을 밀어 여러 컷에 다른 사진 배치 */
+  drawPhotos(t, r) {
+    const { ctx } = this;
+    const n = this.photos.length, off = r.offset || 0;
+    ctx.fillStyle = '#0d0b0a';
+    ctx.fillRect(r.x, r.y, r.w, r.h);
+    if (!n) {
+      const g = ctx.createLinearGradient(r.x, r.y, r.x + r.w, r.y + r.h);
+      const tones = [['#6d5a4c', '#b49a85', '#3b302a'], ['#58606b', '#a9b0b6', '#2c3138'], ['#6b5a55', '#c2a9a0', '#3a2d2b'], ['#5a6355', '#aab39f', '#2e352b']][off % 4];
+      g.addColorStop(0, tones[0]); g.addColorStop(0.55, tones[1]); g.addColorStop(1, tones[2]);
+      ctx.fillStyle = g;
+      ctx.fillRect(r.x, r.y, r.w, r.h);
+      return;
+    }
+    const S = this.settings.sceneDuration;
+    const T = Math.min(this.settings.transition, S * 0.5);
+    const step = S - T;
+    for (let i = Math.max(0, Math.floor((t - S) / step)); i < n; i++) {
+      const start = i * step;
+      if (start > t) break;
+      if (t > start + S && i < n - 1) continue;
+      const alpha = i === 0 ? 1 : clamp((t - start) / T);
+      this.drawPhoto(this.photos[(i + off) % n], MOTIONS[(i + off) % MOTIONS.length], clamp((t - start) / S), alpha, r);
+    }
+  }
+
+  drawPhoto(ph, m, p, alpha, r) {
+    const { ctx } = this;
+    const k = this.settings.motion;
+    const iw = ph.img.width, ih = ph.img.height;
+    const base = Math.max(r.w / iw, r.h / ih);
+    const z = 1 + (lerp(m.z0, m.z1, p) - 1) * k;
+    const dw = iw * base * z, dh = ih * base * z;
+    let x = r.w / 2 - ph.fx * dw + lerp(m.px0, m.px1, p) * (dw - r.w) * 0.5 * Math.min(1, k);
+    let y = r.h / 2 - ph.fy * dh + lerp(m.py0, m.py1, p) * (dh - r.h) * 0.5 * Math.min(1, k);
+    x = clamp(x, r.w - dw, 0);
+    y = clamp(y, r.h - dh, 0);
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(ph.img, r.x + x, r.y + y, dw, dh);
+    ctx.restore();
+  }
+
+  /** @param still 포스터 이미지/썸네일용: 모든 텍스트가 다 나타난 상태 */
+  render(t, { still = false, log = null } = {}) {
+    const tpl = TEMPLATES[this.settings.template] || TEMPLATES.classic;
+    withTexts(this.texts?.[tpl.id], log, () => this.draw(t, still, tpl));
+  }
+
+  draw(t, still, tpl) {
+    const { ctx, settings: s } = this;
+    const W = this.canvas.width, H = this.canvas.height;
+    const fx = tpl.effects || {};
+    const D = this.duration;
+    const L = W / H > 1.2;
+    const u = Math.min(W, H) / 100;
+    const ft = still ? Math.max(t, 3) : t;
+    const env = {
+      t: still ? 100 : t, ft, W, H, u, s: L ? u : Math.min(W / 100, H / 135), f: this.data,
+      color: s.color === 'auto' ? (tpl.ink || '#ffffff') : s.color, L, D, still,
+    };
+    const gradeId = s.filter === 'auto' ? tpl.defaultFilter : s.filter;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, H);
+
+    tpl.under?.(ctx, env);
+    const regions = tpl.photo ? [].concat(tpl.photo(env)) : [{ x: 0, y: 0, w: W, h: H }];
+    for (const r of regions) {
+      ctx.save();
+      if (r.rot) {
+        const px = r.px ?? r.x + r.w / 2, py = r.py ?? r.y + r.h / 2;
+        ctx.translate(px, py); ctx.rotate(r.rot); ctx.translate(-px, -py);
+      }
+      r.before?.(ctx);
+      shapePath(ctx, r);
+      ctx.clip();
+      this.drawPhotos(t, r);
+      FX.grade(ctx, W, H, r.grade || gradeId);
+      if (fx.leak) FX.lightLeak(ctx, W, H, t);
+      if (fx.glow) FX.glow(ctx, W, H, t);
+      r.after?.(ctx);
+      ctx.restore();
+    }
+    tpl.backdrop?.(ctx, env);
+    FX.vignette(ctx, W, H, fx.vignette);
+    FX.petals(ctx, W, H, ft, u, fx.petals);
+    FX.sparkles(ctx, W, H, ft, u, fx.sparkles);
+    tpl.overlay(ctx, env);
+    FX.grain(ctx, W, H, t, fx.grain);
+
+    if (!still) {
+      const black = Math.max(1 - clamp(t / 0.8), s.fadeOut ? clamp((t - (D - 1.5)) / 1.5) : 0);
+      if (black > 0) {
+        ctx.globalAlpha = black;
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, W, H);
+      }
+    }
+    ctx.restore();
+  }
+}

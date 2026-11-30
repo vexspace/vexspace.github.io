@@ -1,0 +1,684 @@
+import { Renderer, DEFAULT_SETTINGS } from './renderer.js';
+import { TEMPLATES, CATEGORIES } from './templates.js';
+import { formatData, fontsDirty, loadSeenFonts } from './util.js';
+import { exportVideo, AudioBus } from './exporter.js';
+import { api } from './config.js';
+import { LANGS, t, getLang, setLang, detectLang, applyDom, tplName, tplDesc } from './i18n.js';
+
+const $ = (s) => document.querySelector(s);
+const RATIOS = { '16:9': [1920, 1080], '9:16': [1080, 1920], '4:5': [1080, 1350], '1:1': [1080, 1080] };
+const STORE_KEY = 'self-effect:v1';
+const OLD_STORE_KEY = 'moving-poster:v2'; // 이름을 바꾸기 전의 키. 남아 있으면 한 번 옮겨 온 뒤 지운다.
+// 영상 만들기 전 확인(만 14세 이상 + 개인정보 처리방침 동의)의 버전. 처리방침이 중요하게 바뀌면 올려서 다시 동의받는다.
+const CONSENT_VERSION = '1';
+// 모든 스타일의 기본 글자(언어별). 사용자는 스타일별 글자 칸에서 직접 고친다(예식 정보 입력란 없음).
+const DEFAULT_INFO = {
+  ko: { groom: '김민준', bride: '이서연', groomEn: '', brideEn: '', date: '2027-05-22', time: '13:00', venue: '그랜드 웨딩홀 5층 루체홀', message: '저희 결혼합니다' },
+  en: { groom: 'James', bride: 'Emily', groomEn: 'James', brideEn: 'Emily', date: '2027-05-22', time: '13:00', venue: 'Grand Hall, 5th Floor', message: "We're getting married" },
+};
+
+const saved = (() => {
+  try {
+    const old = localStorage.getItem(OLD_STORE_KEY);
+    if (old !== null) {
+      if (localStorage.getItem(STORE_KEY) === null) localStorage.setItem(STORE_KEY, old);
+      localStorage.removeItem(OLD_STORE_KEY);
+    }
+    return JSON.parse(localStorage.getItem(STORE_KEY)) || {};
+  } catch { return {}; }
+})();
+setLang(LANGS.some((l) => l.id === saved.lang) ? saved.lang : detectLang());
+const state = {
+  photos: [],
+  lang: getLang(),
+  info: { ...DEFAULT_INFO[getLang()] },
+  settings: { ...DEFAULT_SETTINGS, ...saved.settings },
+  texts: saved.texts && typeof saved.texts === 'object' ? saved.texts : {}, // 고친 글자: { [효과 id]: { [원래 글자]: 새 글자 } }
+  ratio: RATIOS[saved.ratio] ? saved.ratio : '16:9',
+  quality: saved.quality || '1080',
+  consent: saved.consent || '',
+  selected: null,
+  playing: false,
+  t: 0,
+  serverMp4: false,
+  cat: 'all',
+  exporting: false,
+};
+if (!TEMPLATES[state.settings.template]) state.settings.template = 'classic';
+
+const canvas = $('#preview');
+const renderer = new Renderer(canvas);
+const audio = $('#audio');
+const bus = new AudioBus(audio);
+let musicUrl = null;
+let musicName = '';
+
+function persist() {
+  localStorage.setItem(STORE_KEY, JSON.stringify({ settings: state.settings, texts: state.texts, ratio: state.ratio, quality: state.quality, consent: state.consent, lang: state.lang }));
+}
+
+function toast(msg, ms = 3200) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+const fmtTime = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+function exportDims() {
+  const [w, h] = RATIOS[state.ratio];
+  const k = state.quality === '720' ? 720 / 1080 : 1;
+  const even = (n) => Math.round((n * k) / 2) * 2;
+  return [even(w), even(h)];
+}
+
+// ── 미리보기 캔버스 크기 (표시 크기 × DPR, 최대 출력 해상도) ──
+function sizePreview() {
+  if (state.exporting) return;
+  const wrap = $('#canvas-wrap');
+  const [W, H] = RATIOS[state.ratio];
+  const availW = wrap.clientWidth - 32, availH = wrap.clientHeight - 32;
+  const scale = Math.min(availW / W, availH / H);
+  const cssW = Math.max(80, W * scale), cssH = Math.max(80, H * scale);
+  canvas.style.width = `${cssW}px`;
+  canvas.style.height = `${cssH}px`;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const k = Math.min(1, (cssW * dpr) / W);
+  const pw = Math.round(W * k), ph = Math.round(H * k);
+  if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
+  draw();
+}
+
+function draw() { renderer.render(state.t); }
+
+// 렌더링에 쓰인 폰트를 필요한 만큼만 불러오고, 도착하면 다시 그린다
+let fontBusy = false;
+const fontProbe = new Renderer(Object.assign(document.createElement('canvas'), { width: 320, height: 180 }));
+function syncProbe() {
+  const [W, H] = RATIOS[state.ratio];
+  const k = 320 / Math.max(W, H);
+  const pw = Math.round(W * k), ph = Math.round(H * k);
+  if (fontProbe.canvas.width !== pw || fontProbe.canvas.height !== ph) { fontProbe.canvas.width = pw; fontProbe.canvas.height = ph; }
+  Object.assign(fontProbe, { photos: state.photos, settings: { ...state.settings }, data: renderer.data, texts: state.texts });
+}
+async function syncFonts() {
+  if (fontBusy) return;
+  fontBusy = true;
+  try {
+    syncProbe();
+    fontProbe.render(3, { still: true });
+    for (let i = 0; i < 4 && fontsDirty(); i++) {
+      await loadSeenFonts();
+      if (!state.exporting) draw();
+      renderThumbCanvases();
+    }
+  } finally { fontBusy = false; }
+}
+
+function applyAll() {
+  renderer.photos = state.photos;
+  renderer.settings = { ...state.settings };
+  renderer.data = formatData(state.info);
+  renderer.texts = state.texts;
+  state.t = Math.min(state.t, renderer.duration);
+  $('#export-btn').disabled = state.photos.length === 0;
+  updateTimeUI();
+  draw();
+  scheduleThumbs();
+  renderTexts();
+  syncFonts();
+}
+
+// ── 재생 ──
+let raf = 0, wall0 = 0, t0 = 0;
+function syncAudio(t) {
+  if (!audio.src) return;
+  if (audio.duration) audio.currentTime = t % audio.duration;
+}
+async function play() {
+  if (state.playing || state.exporting) return;
+  if (state.t >= renderer.duration - 0.05) state.t = 0;
+  state.playing = true;
+  document.body.classList.add('playing');
+  wall0 = performance.now();
+  t0 = state.t;
+  if (audio.src) {
+    try { await bus.resume(); bus.resetGain(); audio.loop = true; syncAudio(t0); await audio.play(); } catch { /* ignore */ }
+  }
+  const loop = () => {
+    raf = requestAnimationFrame(loop);
+    let t = t0 + (performance.now() - wall0) / 1000;
+    if (t >= renderer.duration) { t0 = 0; wall0 = performance.now(); t = 0; syncAudio(0); }
+    state.t = t;
+    draw();
+    updateTimeUI();
+    if (fontsDirty()) syncFonts();
+  };
+  loop();
+}
+// 처음(0초)으로 되감는다. 재생 중이면 재생 기준 시각과 음악도 함께 처음으로 돌린다
+// (state.t만 0으로 바꾸면 재생 루프가 다음 프레임에 원래 위치로 덮어쓴다).
+function restartFromStart() {
+  state.t = 0;
+  if (state.playing) { t0 = 0; wall0 = performance.now(); syncAudio(0); }
+}
+function pause() {
+  state.playing = false;
+  document.body.classList.remove('playing');
+  cancelAnimationFrame(raf);
+  audio.pause();
+}
+function updateTimeUI() {
+  const D = renderer.duration;
+  $('#scrub').value = String(Math.round((state.t / D) * 1000));
+  $('#timecode').textContent = `${fmtTime(state.t)} / ${fmtTime(D)}`;
+}
+
+$('#play').addEventListener('click', () => (state.playing ? pause() : play()));
+$('#scrub').addEventListener('input', (e) => {
+  state.t = (Number(e.target.value) / 1000) * renderer.duration;
+  if (state.playing) { t0 = state.t; wall0 = performance.now(); syncAudio(state.t); }
+  draw();
+  updateTimeUI();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' && !['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(document.activeElement.tagName)) {
+    e.preventDefault();
+    state.playing ? pause() : play();
+  }
+});
+
+// ── 사진 ──
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()));
+async function loadPhoto(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const max = 2560;
+    const sc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * sc);
+    c.height = Math.round(img.naturalHeight * sc);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const ts = Math.min(1, 480 / Math.max(c.width, c.height));
+    const th = document.createElement('canvas');
+    th.width = Math.round(c.width * ts);
+    th.height = Math.round(c.height * ts);
+    th.getContext('2d').drawImage(c, 0, 0, th.width, th.height);
+    return { id: uid(), name: file.name, img: c, thumb: th.toDataURL('image/jpeg', 0.82), fx: 0.5, fy: 0.4 };
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+// 사진은 한 장만 쓴다. 새로 올리면 바꿔 끼운다.
+async function addFiles(files) {
+  const list = [...files].filter((f) => f.type.startsWith('image/') || /\.(heic|heif)$/i.test(f.name));
+  if (!list.length) return toast(t('toast.notImage'));
+  const file = list[0];
+  const wasEmpty = state.photos.length === 0;
+  try {
+    const photo = await loadPhoto(file);
+    state.photos = [photo];
+    state.selected = photo.id;
+    state.t = 0;
+  } catch {
+    return toast(t(/\.(heic|heif)$/i.test(file.name) ? 'toast.heic' : 'toast.loadFail', { name: file.name }));
+  }
+  if (list.length > 1) toast(t('toast.onePhoto'));
+  renderFocusEditor();
+  applyAll();
+  if (wasEmpty) play(); else if (state.playing) { pause(); play(); }
+}
+
+function renderFocusEditor() {
+  const p = state.photos.find((x) => x.id === state.selected);
+  $('#focus-editor').hidden = !p;
+  $('#dropzone').hidden = Boolean(p);
+  if (!p) return;
+  $('#photo-name').textContent = p.name;
+  $('#focus-img').src = p.thumb;
+  const dot = $('#focus-dot');
+  dot.style.left = `${p.fx * 100}%`;
+  dot.style.top = `${p.fy * 100}%`;
+}
+$('#focus-img').addEventListener('click', (e) => {
+  const p = state.photos.find((x) => x.id === state.selected);
+  if (!p) return;
+  const r = e.currentTarget.getBoundingClientRect();
+  p.fx = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+  p.fy = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+  renderFocusEditor();
+  applyAll();
+});
+
+const dz = $('#dropzone');
+$('#file-input').addEventListener('change', (e) => { addFiles(e.target.files); e.target.value = ''; });
+['dragenter', 'dragover'].forEach((ev) => document.addEventListener(ev, (e) => {
+  if (!e.dataTransfer?.types.includes('Files')) return;
+  e.preventDefault();
+  dz.classList.add('hover');
+}));
+['dragleave', 'drop'].forEach((ev) => dz.addEventListener(ev, () => dz.classList.remove('hover')));
+document.addEventListener('drop', (e) => {
+  if (!e.dataTransfer?.files?.length) return;
+  e.preventDefault();
+  dz.classList.remove('hover');
+  addFiles(e.dataTransfer.files);
+});
+
+// ── 스타일 ──
+function bindSeg() {
+  const seg = $('#ratio-seg');
+  const mark = () => seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === state.ratio)));
+  seg.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    state.ratio = b.dataset.v;
+    mark();
+    persist();
+    sizePreview();
+    buildTemplateCards();
+  });
+  mark();
+}
+
+let thumbRenderers = {};
+function buildTemplateCards() {
+  const chips = $('#cats');
+  chips.innerHTML = '';
+  CATEGORIES.forEach((c) => {
+    const b = document.createElement('button');
+    const n = c.id === 'all' ? Object.keys(TEMPLATES).length : Object.values(TEMPLATES).filter((t) => t.cat === c.id).length;
+    b.innerHTML = `${t(`cat.${c.id}`)} <small>${n}</small>`;
+    b.setAttribute('aria-pressed', String(c.id === state.cat));
+    b.addEventListener('click', () => { state.cat = c.id; buildTemplateCards(); });
+    chips.appendChild(b);
+  });
+  const box = $('#templates');
+  box.innerHTML = '';
+  thumbRenderers = {};
+  const [W, H] = RATIOS[state.ratio];
+  const tw = Math.round((200 * W) / H); // 띠에서 카드 높이가 같도록 높이 200px 기준으로 그린다
+  Object.values(TEMPLATES).filter((t) => state.cat === 'all' || t.cat === state.cat).forEach((tpl) => {
+    const b = document.createElement('button');
+    b.className = 'tpl';
+    b.dataset.id = tpl.id;
+    b.title = tplDesc(tpl);
+    b.setAttribute('aria-pressed', String(tpl.id === state.settings.template));
+    const c = document.createElement('canvas');
+    c.width = tw;
+    c.height = Math.round((tw * H) / W);
+    b.appendChild(c);
+    b.insertAdjacentHTML('beforeend', `<span class="tpl-name">${tplName(tpl)}</span><span class="tpl-desc">${tplDesc(tpl)}</span>`);
+    b.addEventListener('click', () => {
+      state.settings.template = tpl.id;
+      textKey = '';
+      box.querySelectorAll('.tpl').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.id === tpl.id)));
+      persist();
+      restartFromStart();
+      applyAll();
+      if (state.photos.length && !state.playing) play();
+    });
+    box.appendChild(b);
+    thumbRenderers[tpl.id] = new Renderer(c);
+  });
+  scheduleThumbs();
+  // 고른 스타일이 띠 가운데쯤 보이게 맞춘다
+  const cur = box.querySelector('.tpl[aria-pressed=true]');
+  box.scrollLeft = cur ? Math.max(0, cur.offsetLeft - (box.clientWidth - cur.offsetWidth) / 2) : 0;
+  syncSlideButtons();
+}
+
+// ── 스타일 띠(좌우 슬라이드) ──
+function syncSlideButtons() {
+  const box = $('#templates');
+  $('#tpl-prev').disabled = box.scrollLeft <= 2;
+  $('#tpl-next').disabled = box.scrollLeft + box.clientWidth >= box.scrollWidth - 2;
+}
+function bindSlider() {
+  const box = $('#templates');
+  const move = (dir) => box.scrollBy({ left: dir * box.clientWidth * 0.8, behavior: 'smooth' });
+  $('#tpl-prev').addEventListener('click', () => move(-1));
+  $('#tpl-next').addEventListener('click', () => move(1));
+  box.addEventListener('scroll', syncSlideButtons, { passive: true });
+  // 마우스 휠(세로)로도 좌우로 넘긴다
+  box.addEventListener('wheel', (e) => {
+    if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+    e.preventDefault();
+    box.scrollLeft += e.deltaY;
+  }, { passive: false });
+  new ResizeObserver(syncSlideButtons).observe(box);
+}
+function renderThumbCanvases() {
+  Object.entries(thumbRenderers).forEach(([id, r]) => {
+    r.photos = state.photos;
+    r.settings = { ...state.settings, template: id };
+    r.texts = state.texts;
+    r.data = renderer.data;
+    r.render(2.5, { still: true });
+  });
+}
+let thumbTimer = 0;
+function scheduleThumbs() {
+  clearTimeout(thumbTimer);
+  thumbTimer = setTimeout(() => { renderThumbCanvases(); if (fontsDirty()) syncFonts(); }, 120);
+}
+
+function bindSettings() {
+  const s = state.settings;
+  const set = (k, v) => { s[k] = v; persist(); applyAll(); };
+  $('#filter').value = s.filter;
+  $('#filter').addEventListener('change', (e) => set('filter', e.target.value));
+  $('#motion').value = String(s.motion);
+  $('#motion').addEventListener('change', (e) => set('motion', Number(e.target.value)));
+  const scene = $('#scene');
+  const outs = () => { $('#scene-out').textContent = t('sec', { n: s.sceneDuration }); };
+  syncLangUI.outs = outs;
+  scene.value = s.sceneDuration;
+  scene.addEventListener('input', () => { set('sceneDuration', Number(scene.value)); outs(); });
+  outs();
+  const sw = $('#swatches');
+  const markColor = () => sw.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.c === s.color)));
+  sw.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { set('color', b.dataset.c); markColor(); } });
+  if (s.color !== 'auto') $('#color-custom').value = s.color;
+  $('#color-custom').addEventListener('input', (e) => { set('color', e.target.value); markColor(); });
+  markColor();
+  $('#fadeout').checked = s.fadeOut;
+  $('#fadeout').addEventListener('change', (e) => set('fadeOut', e.target.checked));
+  $('#quality').value = state.quality;
+  $('#quality').addEventListener('change', (e) => { state.quality = e.target.value; persist(); });
+}
+
+// ── 글자: 지금 효과가 화면에 그리는 글자를 모아 칸으로 보여 주고, 고친 값은 효과별로 기억한다 ──
+let textKey = '';
+function renderTexts() {
+  const id = state.settings.template;
+  syncProbe();
+  const list = fontProbe.collectTexts();
+  const key = `${id}\n${list.join('\n')}`;
+  const box = $('#texts');
+  const map = () => state.texts[id] || {};
+  const anyEdited = () => list.some((o) => o in map());
+  if (key !== textKey) {
+    textKey = key;
+    box.innerHTML = '';
+    list.forEach((orig) => {
+      const row = document.createElement('div');
+      row.className = 'text-row';
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.maxLength = 600;
+      input.placeholder = orig;
+      input.setAttribute('aria-label', t('text.aria', { orig }));
+      const undo = document.createElement('button');
+      undo.type = 'button';
+      undo.textContent = '↺';
+      undo.title = t('text.undo');
+      const mark = () => {
+        const edited = orig in map();
+        input.classList.toggle('edited', edited);
+        undo.disabled = !edited;
+        $('#texts-reset').disabled = !anyEdited();
+      };
+      const commit = (v) => {
+        const m = { ...map() };
+        if (v === orig) delete m[orig]; else m[orig] = v;
+        if (Object.keys(m).length) state.texts[id] = m; else delete state.texts[id];
+        persist();
+        mark();
+        applyAll();
+      };
+      input.value = orig in map() ? map()[orig] : orig;
+      input.addEventListener('input', () => commit(input.value));
+      undo.addEventListener('click', () => { input.value = orig; commit(orig); });
+      row.append(input, undo);
+      box.appendChild(row);
+      mark();
+    });
+    if (!list.length) box.innerHTML = `<p class="hint">${t('text.none')}</p>`;
+  }
+  $('#texts-reset').disabled = !anyEdited();
+}
+$('#texts-reset').addEventListener('click', () => {
+  delete state.texts[state.settings.template];
+  persist();
+  textKey = '';
+  applyAll();
+});
+
+// ── 음악 ──
+$('#music-input').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  if (musicUrl) URL.revokeObjectURL(musicUrl);
+  musicUrl = URL.createObjectURL(file);
+  audio.src = musicUrl;
+  musicName = file.name;
+  $('#music-name').textContent = file.name;
+  $('#music-clear').hidden = false;
+  if (state.playing) { pause(); play(); }
+});
+$('#music-clear').addEventListener('click', () => {
+  audio.pause();
+  audio.removeAttribute('src');
+  audio.load();
+  if (musicUrl) URL.revokeObjectURL(musicUrl);
+  musicUrl = null;
+  $('#music-name').textContent = t('music.none');
+  $('#music-clear').hidden = true;
+});
+
+// ── 내보내기 ──
+const safeName = () => 'selfeffect';
+function download(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  return a.href;
+}
+
+let abortCtrl = null;
+const modal = {
+  open() {
+    $('#modal').hidden = false;
+    $('#modal-title').textContent = t('modal.making.title');
+    $('#modal-desc').textContent = t('modal.making.desc');
+    $('#progress-bar').style.width = '0%';
+    $('#progress-label').textContent = '0%';
+    $('.progress').classList.remove('indeterminate');
+    $('#result-video').hidden = true;
+    $('#modal-download').hidden = true;
+    $('#modal-close').hidden = true;
+    $('#modal-cancel').hidden = false;
+  },
+  progress(p, label) {
+    $('#progress-bar').style.width = `${Math.round(p * 100)}%`;
+    $('#progress-label').textContent = label ?? `${Math.round(p * 100)}%`;
+  },
+  converting() {
+    $('#modal-title').textContent = t('modal.convert.title');
+    $('#modal-desc').textContent = t('modal.convert.desc');
+    $('.progress').classList.add('indeterminate');
+    $('#progress-label').textContent = t('modal.convert.wait');
+    $('#modal-cancel').hidden = true;
+  },
+  done(url, name, note) {
+    $('#modal-title').textContent = t('modal.done.title');
+    $('#modal-desc').textContent = note;
+    $('.progress').classList.remove('indeterminate');
+    $('#progress-label').textContent = '';
+    const v = $('#result-video');
+    v.src = url;
+    v.hidden = false;
+    const a = $('#modal-download');
+    a.href = url;
+    a.download = name;
+    a.hidden = false;
+    $('#modal-close').hidden = false;
+    $('#modal-cancel').hidden = true;
+  },
+  close() {
+    $('#modal').hidden = true;
+    const v = $('#result-video');
+    v.pause();
+  },
+};
+$('#modal-cancel').addEventListener('click', () => abortCtrl?.abort());
+$('#modal-close').addEventListener('click', () => modal.close());
+
+// 하루 무료 횟수(서버가 IP로 센다). 서버 변환을 쓰지 않거나 내 컴퓨터에서 띄운 경우 remaining은 null.
+async function refreshQuota() {
+  let q = { remaining: null };
+  if (state.serverMp4) { try { q = await (await fetch(api('quota'))).json(); } catch { /* 확인 실패 시 막지 않는다 */ } }
+  const el = $('#quota');
+  el.hidden = q.remaining == null;
+  if (q.remaining != null) el.textContent = t('quota', { n: q.remaining, limit: q.limit });
+  return q;
+}
+
+// 영상 만들기 전 확인. 동의한 버전을 브라우저에 기억해 두고, 같은 버전이면 다시 묻지 않는다.
+function askConsent() {
+  if (state.consent === CONSENT_VERSION) return Promise.resolve(true);
+  const all = $('#consent-all'), items = [$('#consent-age'), $('#consent-privacy')], ok = $('#consent-ok');
+  const sync = () => { all.checked = items.every((i) => i.checked); ok.disabled = !all.checked; };
+  [all, ...items].forEach((i) => { i.checked = false; });
+  sync();
+  all.onchange = () => { items.forEach((i) => { i.checked = all.checked; }); sync(); };
+  items.forEach((i) => { i.onchange = sync; });
+  $('#consent').hidden = false;
+  return new Promise((resolve) => {
+    const close = (v) => { $('#consent').hidden = true; resolve(v); };
+    ok.onclick = () => { state.consent = CONSENT_VERSION; persist(); close(true); };
+    $('#consent-cancel').onclick = () => close(false);
+  });
+}
+
+async function convertToMp4(blob) {
+  const r = await fetch(api('convert'), { method: 'POST', headers: { 'Content-Type': blob.type || 'application/octet-stream' }, body: blob });
+  if (!r.ok) throw new Error(getLang() === 'ko' ? ((await r.json().catch(() => ({}))).detail || t('err.convert')) : t('err.convert'));
+  return r.blob();
+}
+
+$('#export-btn').addEventListener('click', async () => {
+  if (!state.photos.length) return toast(t('toast.needPhoto'));
+  const q = await refreshQuota();
+  if (q.remaining === 0) return toast(t('quota.out', { limit: q.limit }), 5000);
+  if (!(await askConsent())) return;
+  pause();
+  state.exporting = true;
+  document.body.classList.add('exporting');
+  const [w, h] = exportDims();
+  canvas.width = w;
+  canvas.height = h;
+  modal.open();
+  abortCtrl = new AbortController();
+  try {
+    renderer.render(3, { still: true });
+    while (fontsDirty()) await loadSeenFonts();
+    const duration = renderer.duration;
+    const { blob, ext } = await exportVideo({
+      canvas, duration, fps: 30, bus, withAudio: Boolean(audio.src),
+      render: (t) => { state.t = t; renderer.render(t); },
+      onProgress: (p) => modal.progress(p, `${Math.round(p * 100)}%  ·  ${fmtTime(p * duration)} / ${fmtTime(duration)}`),
+      signal: abortCtrl.signal,
+    });
+    let out = blob, outExt = ext, note = '';
+    if (state.serverMp4) {
+      modal.converting();
+      try { out = await convertToMp4(blob); outExt = 'mp4'; note = t('note.mp4'); }
+      catch (e) { note = t('note.convertFail', { ext: ext.toUpperCase(), msg: e.message }); }
+    } else {
+      note = t(ext === 'mp4' ? 'note.savedMp4' : 'note.savedWebm');
+    }
+    const name = `${safeName()}.${outExt}`;
+    const url = download(out, name);
+    modal.done(url, name, note);
+  } catch (e) {
+    modal.close();
+    toast(e.name === 'AbortError' ? t('toast.canceled') : (e.message || t('toast.exportErr')));
+  } finally {
+    state.exporting = false;
+    document.body.classList.remove('exporting');
+    state.t = 0;
+    sizePreview();
+    updateTimeUI();
+    refreshQuota();
+  }
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && state.exporting) toast(t('toast.stayTab'), 5000);
+});
+
+// ── 언어 ──
+// 화면 글자(data-i18n)와 스크립트가 만든 글자를 지금 언어로 다시 채운다
+function syncLangUI() {
+  applyDom();
+  $('#lang-current').textContent = LANGS.find((l) => l.id === state.lang).label;
+  if (audio.src) $('#music-name').textContent = musicName;
+  syncLangUI.outs?.();
+  refreshQuota();
+}
+function changeLang(id) {
+  if (id === state.lang || state.exporting) return;
+  state.lang = setLang(id);
+  state.info = { ...DEFAULT_INFO[state.lang] }; // 포스터의 기본 글자도 언어를 따라간다(고친 글자는 원래 글자가 같을 때만 다시 적용됨)
+  persist();
+  textKey = '';
+  syncLangUI();
+  buildTemplateCards();
+  applyAll();
+}
+function bindLang() {
+  const btn = $('#lang-btn'), menu = $('#lang-menu');
+  const open = (v) => { menu.hidden = !v; btn.setAttribute('aria-expanded', String(v)); };
+  const paint = () => {
+    menu.innerHTML = '';
+    LANGS.forEach((l) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('role', 'menuitemradio');
+      b.setAttribute('aria-checked', String(l.id === state.lang));
+      b.lang = l.id;
+      b.textContent = l.label;
+      b.addEventListener('click', () => { open(false); changeLang(l.id); });
+      menu.appendChild(b);
+    });
+  };
+  btn.addEventListener('click', (e) => { e.stopPropagation(); paint(); open(menu.hidden); });
+  document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target)) open(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { open(false); btn.focus(); } });
+}
+
+// ── 시작 ──
+async function init() {
+  bindLang();
+  applyDom();
+  $('#lang-current').textContent = LANGS.find((l) => l.id === state.lang).label;
+  bindSeg();
+  bindSlider();
+  bindSettings();
+  buildTemplateCards();
+  new ResizeObserver(sizePreview).observe($('#canvas-wrap'));
+  applyAll();
+  sizePreview();
+  try {
+    const r = await fetch(api('health'));
+    const j = await r.json();
+    state.serverMp4 = Boolean(j.ffmpeg);
+  } catch { state.serverMp4 = false; }
+  syncLangUI();
+}
+init();
+
+// 테스트/자동화용 훅
+window.__poster = { state, renderer, addFiles, applyAll };

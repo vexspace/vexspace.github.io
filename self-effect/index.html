@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SelfEffect — 사진 한 장으로 직접 만드는 무빙포스터</title>
+  <meta name="description" data-i18n-attr="content:page.desc" content="사진 한 장만 올리면 무빙포스터 영상을 직접 만들 수 있어요. 웨딩 식전영상에 바로 쓸 수 있습니다." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💍</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Playfair+Display:ital,wght@0,400;0,900;1,400&family=Great+Vibes&family=Italiana&family=Cinzel:wght@400;600&family=Bodoni+Moda:ital,wght@0,400;0,500;1,400;1,500&family=Pinyon+Script&family=Mrs+Saint+Delafield&family=Montserrat:wght@300;400;500;600;700&family=Bebas+Neue&family=Oswald:wght@300;400&family=Poiret+One&family=Limelight&family=Fraunces:ital,wght@0,300;1,300&family=Special+Elite&family=VT323&family=Caveat:wght@400;600&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=UnifrakturCook:wght@700&family=Space+Mono:wght@400;700&family=Tenor+Sans&family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@200;300;400;500;700&family=Noto+Serif+KR:wght@400;600&family=Nanum+Pen+Script&family=Song+Myung&family=Gaegu:wght@400;700&family=Nanum+Myeongjo:wght@400;700&display=swap" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">SelfEffect</span>
+      <span class="brand-sub" data-i18n="brand.sub">사진 한 장으로 직접 만드는 무빙포스터</span>
+    </div>
+    <div class="topbar-tools">
+      <div class="lang">
+        <button type="button" class="lang-btn" id="lang-btn" aria-haspopup="menu" aria-expanded="false" data-i18n-attr="aria-label:lang.label;title:lang.label"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 3.9 5.7 3.9 9s-1.3 6.3-3.9 9c-2.6-2.7-3.9-5.7-3.9-9S9.400 5.700 12 3z"/></g></svg><span id="lang-current">한국어</span></button>
+        <div class="lang-menu" id="lang-menu" role="menu" hidden></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="photo-panel">
+      <h2><span class="no">01</span><span data-i18n="s.photo">사진</span></h2>
+      <input type="file" id="file-input" accept="image/*" hidden />
+      <label class="dropzone" id="dropzone" for="file-input">
+        <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" d="M4 16l4.5-4.5 3 3L16 10l4 4M4 5h16v14H4zM8.5 9a1 1 0 100-.01"/></svg>
+        <strong data-i18n="drop.title">웨딩 사진을 끌어다 놓거나 클릭하세요</strong>
+        <small data-i18n="drop.sub">사진 한 장으로 영상 하나를 만들어요 · JPG / PNG / WEBP</small>
+      </label>
+      <div class="photo-one" id="focus-editor" hidden>
+        <div class="focus-img"><img id="focus-img" alt="올린 사진" data-i18n-attr="alt:photo.alt" /><span class="focus-dot" id="focus-dot"></span></div>
+        <b id="photo-name"></b>
+        <p class="hint" data-i18n-html="photo.hint">사진에서 <b>얼굴(중심)</b>을 클릭하면 그 부분이 화면에 잘 나오도록 맞춰요.</p>
+        <label class="btn ghost small" for="file-input" data-i18n="photo.change">다른 사진으로 바꾸기</label>
+      </div>
+    </aside>
+
+    <section class="stage">
+      <div class="canvas-wrap" id="canvas-wrap">
+        <canvas id="preview"></canvas>
+      </div>
+      <div class="player">
+        <button class="play" id="play" aria-label="재생" data-i18n-attr="aria-label:play">
+          <svg class="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          <svg class="i-pause" viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+        </button>
+        <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="재생 위치" data-i18n-attr="aria-label:scrub" />
+        <span class="time" id="timecode">0:00 / 0:00</span>
+      </div>
+      <div class="export-bar">
+        <label class="field inline"><span data-i18n="quality">화질</span>
+          <select id="quality"><option value="1080">Full HD 1080p</option><option value="720">HD 720p</option></select>
+        </label>
+        <div class="spacer"></div>
+        <span class="quota" id="quota" hidden></span>
+        <button class="btn primary" id="export-btn" data-i18n="btn.export">영상 만들기</button>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <section class="step">
+        <h2><span class="no">03</span><span data-i18n="s.text">글자</span> <em data-i18n="s.text.sub">이 스타일에 나오는 글자</em></h2>
+        <p class="hint text-hint" data-i18n="text.hint">화면에 나오는 순서대로예요. 고친 칸은 금색으로 표시되고 ↺ 로 되돌릴 수 있어요. 칸을 비우면 그 글자는 숨겨져요.</p>
+        <div class="texts" id="texts"></div>
+        <button type="button" class="btn ghost small" id="texts-reset" disabled data-i18n="text.reset">모두 기본값으로 되돌리기</button>
+      </section>
+
+      <section class="step">
+        <h2><span class="no">04</span><span data-i18n="s.detail">세부 설정</span></h2>
+        <div class="field"><span data-i18n="ratio">화면 비율</span></div>
+        <div class="seg" id="ratio-seg" role="radiogroup" aria-label="화면 비율" data-i18n-attr="aria-label:ratio">
+          <button data-v="16:9">16:9 <small data-i18n="ratio.screen">식장 스크린</small></button>
+          <button data-v="9:16">9:16 <small data-i18n="ratio.mobile">모바일</small></button>
+          <button data-v="4:5">4:5 <small data-i18n="ratio.feed">피드</small></button>
+          <button data-v="1:1">1:1</button>
+        </div>
+        <label class="field range"><span><span data-i18n="length">영상 길이</span> <output id="scene-out"></output></span>
+          <input id="scene" type="range" min="3" max="20" step="0.5" /></label>
+        <label class="check fade-check"><input type="checkbox" id="fadeout" /> <span data-i18n="fadeout">마지막에 천천히 어두워지기</span></label>
+        <div class="grid2">
+          <label class="field"><span data-i18n="filter">색감</span>
+            <select id="filter">
+              <option value="auto" data-i18n="filter.auto">스타일 기본</option>
+              <option value="none" data-i18n="filter.none">원본</option>
+              <option value="soft" data-i18n="filter.soft">화사하게</option>
+              <option value="dream" data-i18n="filter.dream">몽환적으로</option>
+              <option value="fade" data-i18n="filter.fade">필름 페이드</option>
+              <option value="sepia" data-i18n="filter.sepia">세피아</option>
+              <option value="warm" data-i18n="filter.warm">따뜻하게</option>
+              <option value="cool" data-i18n="filter.cool">시원하게</option>
+              <option value="vintage" data-i18n="filter.vintage">빈티지</option>
+              <option value="mono" data-i18n="filter.mono">흑백</option>
+            </select>
+          </label>
+          <label class="field"><span data-i18n="motion">움직임</span>
+            <select id="motion">
+              <option value="0.5" data-i18n="motion.calm">잔잔하게</option>
+              <option value="1" data-i18n="motion.normal">보통</option>
+              <option value="1.6" data-i18n="motion.dynamic">역동적으로</option>
+            </select>
+          </label>
+        </div>
+        <div class="field"><span data-i18n="color">글자 색</span>
+          <div class="swatches" id="swatches">
+            <button data-c="auto" class="auto" title="스타일 기본색" data-i18n="color.auto" data-i18n-attr="title:color.auto.title">기본</button>
+            <button data-c="#ffffff" style="--c:#ffffff" title="화이트" data-i18n-attr="title:color.white"></button>
+            <button data-c="#f8f1e4" style="--c:#f8f1e4" title="아이보리" data-i18n-attr="title:color.ivory"></button>
+            <button data-c="#ead6a6" style="--c:#ead6a6" title="샴페인 골드" data-i18n-attr="title:color.gold"></button>
+            <button data-c="#ffd9e1" style="--c:#ffd9e1" title="블러시" data-i18n-attr="title:color.blush"></button>
+            <button data-c="#1f1c1a" style="--c:#1f1c1a" title="블랙" data-i18n-attr="title:color.black"></button>
+            <label class="custom" title="직접 선택" data-i18n-attr="title:color.custom"><input type="color" id="color-custom" /></label>
+          </div>
+        </div>
+        <div class="field music-field"><span><span data-i18n="music">배경 음악</span> <em data-i18n="optional">선택</em></span>
+          <div class="music">
+            <label class="btn ghost"><input type="file" id="music-input" accept="audio/*" hidden /><span data-i18n="music.pick">음악 파일 선택</span></label>
+            <span class="music-name" id="music-name" data-i18n="music.none">없음</span>
+            <button class="icon-btn" id="music-clear" hidden title="음악 제거" data-i18n-attr="title:music.clear">×</button>
+          </div>
+          <p class="hint" data-i18n="music.hint">영상 길이에 맞춰 반복되고, 끝에서 자연스럽게 줄어들어요. 저작권이 있는 음원은 사용에 주의하세요.</p>
+        </div>
+        <audio id="audio" preload="auto"></audio>
+      </section>
+    </aside>
+
+    <section class="styles">
+      <div class="styles-head">
+        <h2><span class="no">02</span><span data-i18n="s.style">스타일</span></h2>
+        <div class="chips" id="cats" role="group" aria-label="스타일 분류" data-i18n-attr="aria-label:cats.label"></div>
+      </div>
+      <div class="styles-row">
+        <button type="button" class="slide-btn" id="tpl-prev" aria-label="이전 스타일" data-i18n-attr="aria-label:slide.prev">‹</button>
+        <div class="templates" id="templates"></div>
+        <button type="button" class="slide-btn" id="tpl-next" aria-label="다음 스타일" data-i18n-attr="aria-label:slide.next">›</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <a href="terms.html" data-i18n="footer.terms" data-i18n-attr="href:link.terms">이용약관</a>
+    <a href="privacy.html" data-i18n-attr="href:link.privacy"><b data-i18n="footer.privacy">개인정보 처리방침</b></a>
+    <a href="mailto:vexspace.io@gmail.com" data-i18n="footer.contact">문의</a>
+    <span>© 2026 vexspace</span>
+  </footer>
+
+  <div class="modal" id="modal" hidden>
+    <div class="modal-card">
+      <h3 id="modal-title"></h3>
+      <p class="modal-desc" id="modal-desc"></p>
+      <div class="progress"><div class="bar" id="progress-bar"></div></div>
+      <div class="progress-label" id="progress-label">0%</div>
+      <video id="result-video" controls playsinline hidden></video>
+      <div class="modal-actions">
+        <button class="btn ghost" id="modal-cancel" data-i18n="modal.cancel">취소</button>
+        <a class="btn primary" id="modal-download" hidden data-i18n="modal.redownload">다시 다운로드</a>
+        <button class="btn ghost" id="modal-close" hidden data-i18n="modal.close">닫기</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal" id="consent" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="consent-title">
+      <h3 id="consent-title" data-i18n="consent.title">영상을 만들기 전에 확인해 주세요</h3>
+      <p class="modal-desc" data-i18n="consent.desc">한 번 동의하면 이 브라우저에서는 다시 묻지 않아요.</p>
+      <div class="consent-list">
+        <label class="check all"><input type="checkbox" id="consent-all" /> <span data-i18n="consent.all">전체 동의</span></label>
+        <label class="check"><input type="checkbox" id="consent-age" /> <span data-i18n-html="consent.age"><em>[필수]</em> 만 14세 이상입니다</span></label>
+        <label class="check"><input type="checkbox" id="consent-privacy" /> <span data-i18n-html="consent.privacy"><em>[필수]</em> <a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a>에 동의합니다</span></label>
+      </div>
+      <div class="modal-actions">
+        <button class="btn ghost" id="consent-cancel" data-i18n="modal.cancel">취소</button>
+        <button class="btn primary" id="consent-ok" disabled data-i18n="consent.ok">동의하고 영상 만들기</button>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
