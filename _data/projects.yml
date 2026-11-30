@@ -32,3 +32,11 @@
   hero:
     - { src: /assets/shots/pagemark/macos.jpg,   kind: mac,   alt: Pagemark macOS 폴더 트리와 문서 }
     - { src: /assets/shots/pagemark/android.jpg, kind: phone, alt: Pagemark Android 첫 화면 }
+- slug: self-effect         # 2026-11-30 추가. 웹 서비스라 앱 소개 페이지 없이 카드가 서비스 화면(/self-effect/)으로 바로 간다.
+  name: SelfEffect           # /self-effect/ 폴더는 비공개 저장소 vexspace/self-effect 의 워크플로가 public/ 을 통째로 밀어 넣는다(index.md 를 두지 말 것).
+  blurb: 사진 한 장을 올리고 스타일을 고르면 무빙포스터 영상을 직접 만들 수 있는 웹 서비스
+  status: 베타
+  status_kind: live
+  platforms: [Web]
+  icon: /assets/icons/self-effect.png
+  docs_note: 웹에서 바로 사용   # 공개 문서 수 자리에 대신 보일 문구(문서가 Jekyll 페이지가 아니라 세지지 않는다)

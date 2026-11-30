@@ -12,6 +12,6 @@ title: VexSpace
 {% for proj in site.data.projects %}{% assign docs = site.pages | where: "project", proj.slug | where: "doc", true %}      <a class="card" href="{{ '/' | append: proj.slug | append: '/' | relative_url }}">
 <div class="card-head"><img class="mark" src="{{ proj.icon | relative_url }}" alt="{{ proj.name }} 앱 아이콘" width="40" height="40"><h3>{{ proj.name }}</h3></div>
 <p>{{ proj.blurb }}</p>
-<div class="meta"><span class="status {{ proj.status_kind }}">{{ proj.status }}</span>{% for pf in proj.platforms %}<span class="chip">{{ pf }}</span>{% endfor %}<span class="docs-count">{% if docs.size > 0 %}공개 문서 {{ docs.size }}{% else %}공개 문서 준비 중{% endif %}</span></div>
+<div class="meta"><span class="status {{ proj.status_kind }}">{{ proj.status }}</span>{% for pf in proj.platforms %}<span class="chip">{{ pf }}</span>{% endfor %}<span class="docs-count">{% if docs.size > 0 %}공개 문서 {{ docs.size }}{% elsif proj.docs_note %}{{ proj.docs_note }}{% else %}공개 문서 준비 중{% endif %}</span></div>
 </a>
 {% endfor %}    </div>

@@ -39,6 +39,7 @@
 |:-:|---|---|---|---|
 | <img src="assets/icons/pagemark.png" width="36" alt=""> | [**Pagemark**](#pagemark) | 마크다운 문서를 전자책처럼 한 장씩 넘겨 읽는 뷰어 | Android · macOS | ✅ [바로 받기](#pagemark) |
 | <img src="assets/icons/calit.png" width="36" alt=""> | [**Calit**](#calit) | 기기 캘린더의 일정과 TODO 를 위젯·잠금 화면에서 보고 정리하는 앱 | Android · macOS | ✅ [바로 받기](#calit) |
+| <img src="assets/icons/self-effect.png" width="36" alt=""> | [**SelfEffect**](https://vexspace.github.io/self-effect/) | 사진 한 장으로 무빙포스터 영상을 직접 만드는 웹 서비스 | Web | 🌐 [웹에서 바로 사용](https://vexspace.github.io/self-effect/) |
 
 # Download
 
