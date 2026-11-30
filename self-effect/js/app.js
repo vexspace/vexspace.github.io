@@ -38,7 +38,6 @@ const state = {
   ratio: RATIOS[saved.ratio] ? saved.ratio : '16:9',
   quality: saved.quality || '1080',
   consent: saved.consent || '',
-  selected: null,
   playing: false,
   t: 0,
   serverMp4: false,
@@ -124,7 +123,8 @@ function applyAll() {
   renderer.data = formatData(state.info);
   renderer.texts = state.texts;
   state.t = Math.min(state.t, renderer.duration);
-  $('#export-btn').disabled = state.photos.length === 0;
+  $('#export-btn').disabled = !hasPhoto();
+  renderPhotoPanel();
   updateTimeUI();
   draw();
   scheduleThumbs();
@@ -216,52 +216,133 @@ async function loadPhoto(file) {
   }
 }
 
-// 사진은 한 장만 쓴다. 새로 올리면 바꿔 끼운다.
-async function addFiles(files) {
+// 사진은 컷(칸)마다 한 장. state.photos[i] 가 i번째 컷의 사진이다(없으면 null → 첫 번째 사진이 대신 들어간다).
+// 컷이 하나인 스타일은 0번만 쓴다. 다른 스타일로 바꿔도 올려 둔 사진은 그대로 남는다.
+const hasPhoto = () => state.photos.some(Boolean);
+function slotCount() { syncProbe(); return fontProbe.slotCount(); }
+let pendingSlot = null; // 파일 선택 창을 연 컷 번호(null이면 0번부터 채운다)
+
+async function addFiles(files, slot = null) {
   const list = [...files].filter((f) => f.type.startsWith('image/') || /\.(heic|heif)$/i.test(f.name));
   if (!list.length) return toast(t('toast.notImage'));
-  const file = list[0];
-  const wasEmpty = state.photos.length === 0;
-  try {
-    const photo = await loadPhoto(file);
-    state.photos = [photo];
-    state.selected = photo.id;
-    track('photo_added', { w: photo.ow, h: photo.oh });
-    state.t = 0;
-  } catch (e) {
-    const heic = /\.(heic|heif)$/i.test(file.name);
-    trackError('photo_load', e, { reason: heic ? 'heic' : 'decode', type: file.type || 'unknown' });
-    return toast(t(heic ? 'toast.heic' : 'toast.loadFail', { name: file.name }));
+  const slots = slotCount();
+  // 컷을 지정했으면 그 컷에 한 장, 아니면 0번 컷부터 차례로 채운다
+  const targets = slot !== null ? [slot] : Array.from({ length: Math.min(list.length, slots) }, (_, i) => i);
+  const wasEmpty = !hasPhoto();
+  let added = 0;
+  for (const [n, index] of targets.entries()) {
+    const file = list[n];
+    try {
+      const photo = await loadPhoto(file);
+      while (state.photos.length <= index) state.photos.push(null);
+      state.photos[index] = photo;
+      added += 1;
+      track('photo_added', { w: photo.ow, h: photo.oh, slot: index, slots });
+    } catch (e) {
+      const heic = /\.(heic|heif)$/i.test(file.name);
+      trackError('photo_load', e, { reason: heic ? 'heic' : 'decode', type: file.type || 'unknown', slot: index });
+      toast(t(heic ? 'toast.heic' : 'toast.loadFail', { name: file.name }));
+    }
   }
-  if (list.length > 1) toast(t('toast.onePhoto'));
-  renderFocusEditor();
+  if (!added) return;
+  if (list.length > targets.length) toast(t('toast.maxPhotos', { n: slot !== null ? 1 : slots }));
+  state.t = 0;
   applyAll();
   if (wasEmpty) play(); else if (state.playing) { pause(); play(); }
 }
 
-function renderFocusEditor() {
-  const p = state.photos.find((x) => x.id === state.selected);
-  $('#focus-editor').hidden = !p;
-  $('#dropzone').hidden = Boolean(p);
-  if (!p) return;
-  $('#photo-name').textContent = p.name;
-  $('#focus-img').src = p.thumb;
-  const dot = $('#focus-dot');
-  dot.style.left = `${p.fx * 100}%`;
-  dot.style.top = `${p.fy * 100}%`;
-}
-$('#focus-img').addEventListener('click', (e) => {
-  const p = state.photos.find((x) => x.id === state.selected);
-  if (!p) return;
-  const r = e.currentTarget.getBoundingClientRect();
-  p.fx = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
-  p.fy = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
-  renderFocusEditor();
+function removePhoto(index) {
+  state.photos[index] = null;
+  while (state.photos.length && !state.photos[state.photos.length - 1]) state.photos.pop();
+  track('photo_removed', { slot: index });
   applyAll();
-});
+}
+
+// 왼쪽 사진 패널: 지금 스타일의 컷 수만큼 칸을 보여 준다. 칸의 사진을 클릭하면 얼굴(중심) 위치를 잡는다.
+let photoKey = '';
+function renderPhotoPanel() {
+  const any = hasPhoto();
+  $('#dropzone').hidden = any;
+  $('#photo-slots').hidden = !any;
+  $('#photo-hint').hidden = !any;
+  if (!any) { photoKey = ''; return; }
+  const slots = slotCount();
+  const key = `${getLang()}|${slots}|${Array.from({ length: slots }, (_, i) => state.photos[i]?.id || '-').join(',')}`;
+  const box = $('#photo-slots');
+  if (key !== photoKey) {
+    photoKey = key;
+    box.innerHTML = '';
+    box.classList.toggle('multi', slots > 1);
+    for (let i = 0; i < slots; i++) {
+      const p = state.photos[i];
+      const tile = document.createElement('div');
+      tile.className = 'photo-slot';
+      const pick = () => { pendingSlot = i; $('#file-input').click(); };
+      if (slots > 1) {
+        const label = document.createElement('span');
+        label.className = 'slot-label';
+        label.textContent = t('photo.slot', { n: i + 1 });
+        tile.appendChild(label);
+      }
+      if (p) {
+        const wrap = document.createElement('div');
+        wrap.className = 'focus-img';
+        const img = document.createElement('img');
+        img.src = p.thumb;
+        img.alt = t('photo.alt');
+        const dot = document.createElement('span');
+        dot.className = 'focus-dot';
+        wrap.append(img, dot);
+        img.addEventListener('click', (e) => {
+          const r = img.getBoundingClientRect();
+          p.fx = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+          p.fy = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+          applyAll();
+        });
+        tile.appendChild(wrap);
+        if (slots === 1) {
+          const name = document.createElement('b');
+          name.textContent = p.name;
+          tile.appendChild(name);
+        }
+        const actions = document.createElement('div');
+        actions.className = 'slot-actions';
+        const change = document.createElement('button');
+        change.type = 'button';
+        change.className = 'btn ghost small';
+        change.textContent = t(slots > 1 ? 'photo.change.short' : 'photo.change');
+        change.addEventListener('click', pick);
+        actions.appendChild(change);
+        if (i > 0) {
+          const remove = document.createElement('button');
+          remove.type = 'button';
+          remove.className = 'btn ghost small';
+          remove.textContent = t('photo.remove');
+          remove.addEventListener('click', () => removePhoto(i));
+          actions.appendChild(remove);
+        }
+        tile.appendChild(actions);
+      } else {
+        const add = document.createElement('button');
+        add.type = 'button';
+        add.className = 'slot-add';
+        add.innerHTML = `<span>＋</span>${t('photo.add')}<small>${t('photo.fallback')}</small>`;
+        add.addEventListener('click', pick);
+        tile.appendChild(add);
+      }
+      box.appendChild(tile);
+    }
+  }
+  // 얼굴 위치 점은 매번 맞춘다(사진을 클릭해 바꾼 값 반영)
+  box.querySelectorAll('.photo-slot').forEach((tile, i) => {
+    const p = state.photos[i], dot = tile.querySelector('.focus-dot');
+    if (p && dot) { dot.style.left = `${p.fx * 100}%`; dot.style.top = `${p.fy * 100}%`; }
+  });
+}
 
 const dz = $('#dropzone');
-$('#file-input').addEventListener('change', (e) => { addFiles(e.target.files); e.target.value = ''; });
+$('#file-input').addEventListener('change', (e) => { const slot = pendingSlot; pendingSlot = null; addFiles(e.target.files, slot); e.target.value = ''; });
+dz.addEventListener('click', () => { pendingSlot = null; });
 ['dragenter', 'dragover'].forEach((ev) => document.addEventListener(ev, (e) => {
   if (!e.dataTransfer?.types.includes('Files')) return;
   e.preventDefault();
@@ -328,7 +409,7 @@ function buildTemplateCards() {
       restartFromStart();
       track('style_selected', { style_id: tpl.id });
       applyAll();
-      if (state.photos.length && !state.playing) play();
+      if (hasPhoto() && !state.playing) play();
     });
     box.appendChild(b);
     thumbRenderers[tpl.id] = new Renderer(c);
@@ -583,7 +664,7 @@ async function convertToMp4(blob) {
 }
 
 $('#export-btn').addEventListener('click', async () => {
-  if (!state.photos.length) return toast(t('toast.needPhoto'));
+  if (!hasPhoto()) return toast(t('toast.needPhoto'));
   const q = await refreshQuota();
   const exportId = newId();
   track('export_clicked', { export_id: exportId, style_id: state.settings.template, ratio: state.ratio, sec: state.settings.sceneDuration, quality: state.quality, music: Boolean(audio.src), server: state.serverMp4 });

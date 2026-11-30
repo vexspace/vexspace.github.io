@@ -1,4 +1,5 @@
-// 타임라인: 사진 N장 × 장면 길이 S, 크로스페이드 T. 각 장면은 켄 번즈(줌/팬) 모션.
+// 영상 길이는 장면 길이 S 하나다. 사진은 컷(칸)마다 한 장씩 넣는다: photos[i] 가 i번째 컷에 들어간다.
+// 컷이 하나인 스타일은 photos[0]만 쓴다. 비어 있는 컷에는 첫 번째 사진이 대신 들어간다. 각 컷은 켄 번즈(줌/팬) 모션.
 // 템플릿은 사진을 화면 전체(기본) 또는 photo(env)가 돌려주는 영역(아치/원/카드 등)에 담는다.
 import { TEMPLATES } from './templates.js';
 import * as FX from './effects.js';
@@ -37,19 +38,37 @@ export class Renderer {
   }
 
   get duration() {
-    const n = Math.max(1, this.photos.length);
-    const S = this.settings.sceneDuration;
-    const T = Math.min(this.settings.transition, S * 0.5);
-    return n * S - (n - 1) * T;
+    return this.settings.sceneDuration;
   }
 
-  /** 영역 r 안에 t 시점의 사진(들)을 그린다. r.offset: 사진 순번을 밀어 여러 컷에 다른 사진 배치 */
+  /** draw 와 같은 환경(env)을 만든다 */
+  makeEnv(t, still, tpl) {
+    const W = this.canvas.width, H = this.canvas.height;
+    const L = W / H > 1.2;
+    const u = Math.min(W, H) / 100;
+    const s = this.settings;
+    return {
+      t: still ? 100 : t, ft: still ? Math.max(t, 3) : t, W, H, u, s: L ? u : Math.min(W / 100, H / 135), f: this.data,
+      color: s.color === 'auto' ? (tpl.ink || '#ffffff') : s.color, L, D: this.duration, still,
+    };
+  }
+
+  /** 지금 스타일(과 화면 비율)에서 사진이 들어가는 컷 수. 컷마다 다른 사진을 넣을 수 있다 */
+  slotCount() {
+    const tpl = TEMPLATES[this.settings.template] || TEMPLATES.classic;
+    if (!tpl.photo) return 1;
+    const regions = [].concat(tpl.photo(this.makeEnv(3, true, tpl)));
+    return Math.max(1, ...regions.map((r) => (r.offset || 0) + 1));
+  }
+
+  /** 영역 r 안에 t 시점의 사진을 그린다. r.offset 번째 컷의 사진을 쓰고, 그 컷이 비어 있으면 첫 번째 사진을 쓴다 */
   drawPhotos(t, r) {
     const { ctx } = this;
-    const n = this.photos.length, off = r.offset || 0;
+    const off = r.offset || 0;
+    const ph = this.photos[off] || this.photos.find(Boolean);
     ctx.fillStyle = '#0d0b0a';
     ctx.fillRect(r.x, r.y, r.w, r.h);
-    if (!n) {
+    if (!ph) {
       const g = ctx.createLinearGradient(r.x, r.y, r.x + r.w, r.y + r.h);
       const tones = [['#6d5a4c', '#b49a85', '#3b302a'], ['#58606b', '#a9b0b6', '#2c3138'], ['#6b5a55', '#c2a9a0', '#3a2d2b'], ['#5a6355', '#aab39f', '#2e352b']][off % 4];
       g.addColorStop(0, tones[0]); g.addColorStop(0.55, tones[1]); g.addColorStop(1, tones[2]);
@@ -57,16 +76,7 @@ export class Renderer {
       ctx.fillRect(r.x, r.y, r.w, r.h);
       return;
     }
-    const S = this.settings.sceneDuration;
-    const T = Math.min(this.settings.transition, S * 0.5);
-    const step = S - T;
-    for (let i = Math.max(0, Math.floor((t - S) / step)); i < n; i++) {
-      const start = i * step;
-      if (start > t) break;
-      if (t > start + S && i < n - 1) continue;
-      const alpha = i === 0 ? 1 : clamp((t - start) / T);
-      this.drawPhoto(this.photos[(i + off) % n], MOTIONS[(i + off) % MOTIONS.length], clamp((t - start) / S), alpha, r);
-    }
+    this.drawPhoto(ph, MOTIONS[off % MOTIONS.length], clamp(t / this.settings.sceneDuration), 1, r);
   }
 
   drawPhoto(ph, m, p, alpha, r) {
@@ -97,14 +107,8 @@ export class Renderer {
     const { ctx, settings: s } = this;
     const W = this.canvas.width, H = this.canvas.height;
     const fx = tpl.effects || {};
-    const D = this.duration;
-    const L = W / H > 1.2;
-    const u = Math.min(W, H) / 100;
-    const ft = still ? Math.max(t, 3) : t;
-    const env = {
-      t: still ? 100 : t, ft, W, H, u, s: L ? u : Math.min(W / 100, H / 135), f: this.data,
-      color: s.color === 'auto' ? (tpl.ink || '#ffffff') : s.color, L, D, still,
-    };
+    const env = this.makeEnv(t, still, tpl);
+    const { u, ft, D } = env;
     const gradeId = s.filter === 'auto' ? tpl.defaultFilter : s.filter;
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
