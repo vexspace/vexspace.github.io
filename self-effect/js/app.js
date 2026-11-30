@@ -262,11 +262,13 @@ function removePhoto(index) {
 let photoKey = '';
 function renderPhotoPanel() {
   const any = hasPhoto();
-  $('#dropzone').hidden = any;
-  $('#photo-slots').hidden = !any;
-  $('#photo-hint').hidden = !any;
-  if (!any) { photoKey = ''; return; }
   const slots = slotCount();
+  // 여러 컷 스타일은 사진을 올리기 전에도 컷 수만큼 칸을 보여 준다. 컷이 하나면 큰 올리기 칸 하나.
+  const showSlots = any || slots > 1;
+  $('#dropzone').hidden = showSlots;
+  $('#photo-slots').hidden = !showSlots;
+  $('#photo-hint').hidden = !any;
+  if (!showSlots) { photoKey = ''; return; }
   const key = `${getLang()}|${slots}|${Array.from({ length: slots }, (_, i) => state.photos[i]?.id || '-').join(',')}`;
   const box = $('#photo-slots');
   if (key !== photoKey) {
@@ -326,7 +328,7 @@ function renderPhotoPanel() {
         const add = document.createElement('button');
         add.type = 'button';
         add.className = 'slot-add';
-        add.innerHTML = `<span>＋</span>${t('photo.add')}<small>${t('photo.fallback')}</small>`;
+        add.innerHTML = `<span>＋</span>${t('photo.add')}${i > 0 ? `<small>${t('photo.fallback')}</small>` : ''}`;
         add.addEventListener('click', pick);
         tile.appendChild(add);
       }
