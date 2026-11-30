@@ -30,9 +30,10 @@
     <ul>
       <li>Processed in order to convert a video created by the user into MP4 format, which can be played on wedding venue playback equipment, and provide it to the user.</li>
     </ul>
-    <p><b>2. Ensuring service stability</b></p>
+    <p><b>2. Ensuring service stability and improving the Service</b></p>
     <ul>
       <li>Processed in order to restrict repeated or abnormal use of the Service and maintain the stability of the Service.</li>
+      <li>Processed in order to analyze how the Service is used and improve its features.</li>
     </ul>
     <p><b>3. Handling inquiries</b></p>
     <ul>
@@ -42,6 +43,7 @@
     <ul>
       <li>MP4 video conversion and the handling of inquiries are processing necessary to provide the Service or to take measures at the user's request, and are based on PIPA, Article 15(1)(4).</li>
       <li>Processing for the prevention of abuse is based on PIPA, Article 15(1)(6), within the minimum scope necessary for the Operator's legitimate interests in maintaining the stability of the Service and in security.</li>
+      <li>Usage statistics are processed on the basis of PIPA, Article 15(1)(6), to the minimum extent that does not identify individuals, for the Operator's legitimate interest in improving the Service.</li>
     </ul>
 
     <h2>Article 2 (Items of Personal Information Processed)</h2>
@@ -75,6 +77,13 @@
         <td>Generated automatically when the Service is accessed</td>
         <td>Handling requests, detecting abnormal traffic, and identifying the cause of failures</td>
         <td>IP address, date and time of request, request path, User-Agent</td>
+      </tr>
+      <tr>
+        <td>Item 6 of the same paragraph</td>
+        <td>Usage statistics</td>
+        <td>Generated automatically when the Service is used</td>
+        <td>Analyzing usage and improving features</td>
+        <td>A random identifier newly created for each visit (tab), and usage information (type and time of events, selected style and setting items, screen language and size, time taken to create a video). Photos, entered text and IP addresses are not included</td>
       </tr>
     </table></div>
 
@@ -128,6 +137,11 @@
       <li>Settings, edited text, and consent confirmation information: until the user deletes the browser's site data</li>
     </ol>
 
+    <h3>Usage statistics</h3>
+    <ol>
+      <li>Usage statistics: 180 days from the date of collection</li>
+    </ol>
+
     <h3>Server access logs</h3>
     <p>Server access logs are retained for 30 days from the date of creation. However, they may be deleted earlier if the log storage limit is exceeded or the server is redeployed.</p>
 
@@ -137,6 +151,7 @@
     <ul>
       <li>Transmitted videos and conversion results: when the conversion job is finished, the server program automatically deletes the temporary files.</li>
       <li>Abuse prevention information: automatically deleted from the server once the retention period has passed.</li>
+      <li>Usage statistics: automatically deleted from the database when the retention period expires.</li>
       <li>Inquiry emails: deleted using the delete function of the mail service once the retention period has passed.</li>
       <li>Paper documents: the Operator does not use paper documents on which personal information is recorded.</li>
     </ul>
@@ -201,7 +216,7 @@
     <p>(2) Font requests do not include the photo uploaded by the user, the text entered, or the video. The transfer to Gmail occurs only when the user sends an email to the Operator. Tailscale processes only the connection information generated when connecting to the server, and its relay servers cannot decrypt or read the encrypted content being transmitted.</p>
 
     <h2>Article 10 (Installation, Operation, and Refusal of Devices that Automatically Collect Personal Information)</h2>
-    <p>(1) The Operator <b>does not use cookies, advertising tools, or usage statistics (analytics) tools</b> in the Service.</p>
+    <p>(1) The Operator <b>does not use cookies or advertising tools</b> in the Service. Usage statistics are collected directly on the Operator's server without external analytics tools (Article 2), and are not collected if the browser's “Do Not Track” or Global Privacy Control setting is turned on.</p>
     <p>(2) The Service uses the browser's storage (localStorage) to keep the user's settings, edited text, and consent confirmation information for the next time the Service is opened. This information is stored only on the user's device, is not transmitted to the server, and is erased when the site data is deleted in the browser settings.</p>
     <p>(3) The Service screen loads fonts from Google Fonts, and in this process the user's browser connects directly to Google's servers (Article 9).</p>
 

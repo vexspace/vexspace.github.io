@@ -3,6 +3,7 @@ import { TEMPLATES, CATEGORIES } from './templates.js';
 import { formatData, fontsDirty, loadSeenFonts } from './util.js';
 import { exportVideo, AudioBus } from './exporter.js';
 import { api } from './config.js';
+import { track, trackOnce } from './track.js';
 import { LANGS, t, getLang, setLang, detectLang, applyDom, tplName, tplDesc } from './i18n.js';
 
 const $ = (s) => document.querySelector(s);
@@ -225,6 +226,7 @@ async function addFiles(files) {
     const photo = await loadPhoto(file);
     state.photos = [photo];
     state.selected = photo.id;
+    track('photo_added');
     state.t = 0;
   } catch {
     return toast(t(/\.(heic|heif)$/i.test(file.name) ? 'toast.heic' : 'toast.loadFail', { name: file.name }));
@@ -279,6 +281,7 @@ function bindSeg() {
     const b = e.target.closest('button');
     if (!b) return;
     state.ratio = b.dataset.v;
+    trackOnce('set:ratio', 'setting_changed', { key: 'ratio' });
     mark();
     persist();
     sizePreview();
@@ -321,6 +324,7 @@ function buildTemplateCards() {
       box.querySelectorAll('.tpl').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.id === tpl.id)));
       persist();
       restartFromStart();
+      track('style_selected', { style: tpl.id });
       applyAll();
       if (state.photos.length && !state.playing) play();
     });
@@ -371,7 +375,7 @@ function scheduleThumbs() {
 
 function bindSettings() {
   const s = state.settings;
-  const set = (k, v) => { s[k] = v; persist(); applyAll(); };
+  const set = (k, v) => { s[k] = v; persist(); applyAll(); trackOnce(`set:${k}`, 'setting_changed', { key: k }); };
   $('#filter').value = s.filter;
   $('#filter').addEventListener('change', (e) => set('filter', e.target.value));
   $('#motion').value = String(s.motion);
@@ -426,6 +430,7 @@ function renderTexts() {
         $('#texts-reset').disabled = !anyEdited();
       };
       const commit = (v) => {
+        trackOnce(`text:${id}`, 'text_edited', { style: id });
         const m = { ...map() };
         if (v === orig) delete m[orig]; else m[orig] = v;
         if (Object.keys(m).length) state.texts[id] = m; else delete state.texts[id];
@@ -460,6 +465,7 @@ $('#music-input').addEventListener('change', (e) => {
   musicUrl = URL.createObjectURL(file);
   audio.src = musicUrl;
   musicName = file.name;
+  trackOnce('set:music', 'setting_changed', { key: 'music' });
   $('#music-name').textContent = file.name;
   $('#music-clear').hidden = false;
   if (state.playing) { pause(); play(); }
@@ -571,8 +577,10 @@ async function convertToMp4(blob) {
 $('#export-btn').addEventListener('click', async () => {
   if (!state.photos.length) return toast(t('toast.needPhoto'));
   const q = await refreshQuota();
-  if (q.remaining === 0) return toast(t('quota.out', { limit: q.limit }), 5000);
-  if (!(await askConsent())) return;
+  track('export_clicked', { style: state.settings.template, ratio: state.ratio, sec: state.settings.sceneDuration, quality: state.quality });
+  if (q.remaining === 0) { track('quota_blocked'); return toast(t('quota.out', { limit: q.limit }), 5000); }
+  if (!(await askConsent())) { track('consent_canceled'); return; }
+  const startedAt = performance.now();
   pause();
   state.exporting = true;
   document.body.classList.add('exporting');
@@ -602,8 +610,10 @@ $('#export-btn').addEventListener('click', async () => {
     const name = `${safeName()}.${outExt}`;
     const url = download(out, name);
     modal.done(url, name, note);
+    track('export_done', { style: state.settings.template, ext: outExt, took: Math.round((performance.now() - startedAt) / 1000) });
   } catch (e) {
     modal.close();
+    if (e.name === 'AbortError') track('export_canceled'); else track('export_failed', { reason: String(e.name || 'Error') });
     toast(e.name === 'AbortError' ? t('toast.canceled') : (e.message || t('toast.exportErr')));
   } finally {
     state.exporting = false;
@@ -631,6 +641,7 @@ function syncLangUI() {
 function changeLang(id) {
   if (id === state.lang || state.exporting) return;
   state.lang = setLang(id);
+  track('lang_changed', { lang: state.lang });
   state.info = { ...DEFAULT_INFO[state.lang] }; // 포스터의 기본 글자도 언어를 따라간다(고친 글자는 원래 글자가 같을 때만 다시 적용됨)
   persist();
   textKey = '';
@@ -677,6 +688,7 @@ async function init() {
     state.serverMp4 = Boolean(j.ffmpeg);
   } catch { state.serverMp4 = false; }
   syncLangUI();
+  track('visit', { lang: state.lang, w: window.innerWidth, h: window.innerHeight, mobile: window.innerWidth <= 900 });
 }
 init();
 
