@@ -3,7 +3,7 @@ import { TEMPLATES, CATEGORIES } from './templates.js';
 import { formatData, fontsDirty, loadSeenFonts } from './util.js';
 import { exportVideo, AudioBus } from './exporter.js';
 import { api } from './config.js';
-import { track, trackOnce } from './track.js';
+import { track, trackSettled, trackError, newId } from './track.js';
 import { LANGS, t, getLang, setLang, detectLang, applyDom, tplName, tplDesc } from './i18n.js';
 
 const $ = (s) => document.querySelector(s);
@@ -210,7 +210,7 @@ async function loadPhoto(file) {
     th.width = Math.round(c.width * ts);
     th.height = Math.round(c.height * ts);
     th.getContext('2d').drawImage(c, 0, 0, th.width, th.height);
-    return { id: uid(), name: file.name, img: c, thumb: th.toDataURL('image/jpeg', 0.82), fx: 0.5, fy: 0.4 };
+    return { id: uid(), name: file.name, img: c, thumb: th.toDataURL('image/jpeg', 0.82), fx: 0.5, fy: 0.4, ow: img.naturalWidth, oh: img.naturalHeight };
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -226,10 +226,12 @@ async function addFiles(files) {
     const photo = await loadPhoto(file);
     state.photos = [photo];
     state.selected = photo.id;
-    track('photo_added');
+    track('photo_added', { w: photo.ow, h: photo.oh });
     state.t = 0;
-  } catch {
-    return toast(t(/\.(heic|heif)$/i.test(file.name) ? 'toast.heic' : 'toast.loadFail', { name: file.name }));
+  } catch (e) {
+    const heic = /\.(heic|heif)$/i.test(file.name);
+    trackError('photo_load', e, { reason: heic ? 'heic' : 'decode', type: file.type || 'unknown' });
+    return toast(t(heic ? 'toast.heic' : 'toast.loadFail', { name: file.name }));
   }
   if (list.length > 1) toast(t('toast.onePhoto'));
   renderFocusEditor();
@@ -281,7 +283,7 @@ function bindSeg() {
     const b = e.target.closest('button');
     if (!b) return;
     state.ratio = b.dataset.v;
-    trackOnce('set:ratio', 'setting_changed', { key: 'ratio' });
+    track('setting_changed', { key: 'ratio', value: state.ratio });
     mark();
     persist();
     sizePreview();
@@ -324,7 +326,7 @@ function buildTemplateCards() {
       box.querySelectorAll('.tpl').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.id === tpl.id)));
       persist();
       restartFromStart();
-      track('style_selected', { style: tpl.id });
+      track('style_selected', { style_id: tpl.id });
       applyAll();
       if (state.photos.length && !state.playing) play();
     });
@@ -375,7 +377,7 @@ function scheduleThumbs() {
 
 function bindSettings() {
   const s = state.settings;
-  const set = (k, v) => { s[k] = v; persist(); applyAll(); trackOnce(`set:${k}`, 'setting_changed', { key: k }); };
+  const set = (k, v) => { s[k] = v; persist(); applyAll(); trackSettled(`set:${k}`, 'setting_changed', { key: k, value: v }); };
   $('#filter').value = s.filter;
   $('#filter').addEventListener('change', (e) => set('filter', e.target.value));
   $('#motion').value = String(s.motion);
@@ -430,7 +432,6 @@ function renderTexts() {
         $('#texts-reset').disabled = !anyEdited();
       };
       const commit = (v) => {
-        trackOnce(`text:${id}`, 'text_edited', { style: id });
         const m = { ...map() };
         if (v === orig) delete m[orig]; else m[orig] = v;
         if (Object.keys(m).length) state.texts[id] = m; else delete state.texts[id];
@@ -440,7 +441,12 @@ function renderTexts() {
       };
       input.value = orig in map() ? map()[orig] : orig;
       input.addEventListener('input', () => commit(input.value));
-      undo.addEventListener('click', () => { input.value = orig; commit(orig); });
+      // 칸을 떠날 때 한 번: 어느 칸을(기본 글자), 어떻게(지움/고침/되돌림, 글자 수) 바꿨는지 남긴다. 입력한 내용은 보내지 않는다.
+      const report = (action) => track('text_edited', {
+        style_id: id, field: list.indexOf(orig), orig: orig.slice(0, 40), action, len_from: orig.length, len_to: input.value.length,
+      });
+      input.addEventListener('change', () => report(input.value === orig ? 'restored' : input.value === '' ? 'cleared' : 'edited'));
+      undo.addEventListener('click', () => { input.value = orig; commit(orig); report('reset'); });
       row.append(input, undo);
       box.appendChild(row);
       mark();
@@ -450,6 +456,7 @@ function renderTexts() {
   $('#texts-reset').disabled = !anyEdited();
 }
 $('#texts-reset').addEventListener('click', () => {
+  track('text_edited', { style_id: state.settings.template, action: 'reset_all' });
   delete state.texts[state.settings.template];
   persist();
   textKey = '';
@@ -465,12 +472,13 @@ $('#music-input').addEventListener('change', (e) => {
   musicUrl = URL.createObjectURL(file);
   audio.src = musicUrl;
   musicName = file.name;
-  trackOnce('set:music', 'setting_changed', { key: 'music' });
+  track('setting_changed', { key: 'music', value: true });
   $('#music-name').textContent = file.name;
   $('#music-clear').hidden = false;
   if (state.playing) { pause(); play(); }
 });
 $('#music-clear').addEventListener('click', () => {
+  track('setting_changed', { key: 'music', value: false });
   audio.pause();
   audio.removeAttribute('src');
   audio.load();
@@ -577,9 +585,11 @@ async function convertToMp4(blob) {
 $('#export-btn').addEventListener('click', async () => {
   if (!state.photos.length) return toast(t('toast.needPhoto'));
   const q = await refreshQuota();
-  track('export_clicked', { style: state.settings.template, ratio: state.ratio, sec: state.settings.sceneDuration, quality: state.quality });
-  if (q.remaining === 0) { track('quota_blocked'); return toast(t('quota.out', { limit: q.limit }), 5000); }
-  if (!(await askConsent())) { track('consent_canceled'); return; }
+  const exportId = newId();
+  track('export_clicked', { export_id: exportId, style_id: state.settings.template, ratio: state.ratio, sec: state.settings.sceneDuration, quality: state.quality, music: Boolean(audio.src), server: state.serverMp4 });
+  if (q.remaining === 0) { track('quota_blocked', { export_id: exportId, limit: q.limit }); return toast(t('quota.out', { limit: q.limit }), 5000); }
+  if (!(await askConsent())) { track('consent_canceled', { export_id: exportId }); return; }
+  let stage = 'prepare'; // prepare → record → convert → save
   const startedAt = performance.now();
   pause();
   state.exporting = true;
@@ -593,27 +603,36 @@ $('#export-btn').addEventListener('click', async () => {
     renderer.render(3, { still: true });
     while (fontsDirty()) await loadSeenFonts();
     const duration = renderer.duration;
+    stage = 'record';
     const { blob, ext } = await exportVideo({
       canvas, duration, fps: 30, bus, withAudio: Boolean(audio.src),
       render: (t) => { state.t = t; renderer.render(t); },
       onProgress: (p) => modal.progress(p, `${Math.round(p * 100)}%  ·  ${fmtTime(p * duration)} / ${fmtTime(duration)}`),
       signal: abortCtrl.signal,
     });
-    let out = blob, outExt = ext, note = '';
+    let out = blob, outExt = ext, note = '', converted = false;
     if (state.serverMp4) {
       modal.converting();
-      try { out = await convertToMp4(blob); outExt = 'mp4'; note = t('note.mp4'); }
-      catch (e) { note = t('note.convertFail', { ext: ext.toUpperCase(), msg: e.message }); }
+      stage = 'convert';
+      try { out = await convertToMp4(blob); outExt = 'mp4'; converted = true; note = t('note.mp4'); }
+      catch (e) {
+        // 변환만 실패: 녹화본을 대신 저장하고 계속 간다
+        trackError('convert', e, { export_id: exportId, mb: Math.round(blob.size / 1048576) });
+        note = t('note.convertFail', { ext: ext.toUpperCase(), msg: e.message });
+      }
     } else {
       note = t(ext === 'mp4' ? 'note.savedMp4' : 'note.savedWebm');
     }
+    stage = 'save';
     const name = `${safeName()}.${outExt}`;
     const url = download(out, name);
     modal.done(url, name, note);
-    track('export_done', { style: state.settings.template, ext: outExt, took: Math.round((performance.now() - startedAt) / 1000) });
+    track('export_done', { export_id: exportId, style_id: state.settings.template, ext: outExt, converted, mb: Math.round(out.size / 1048576), took: Math.round((performance.now() - startedAt) / 1000) });
   } catch (e) {
     modal.close();
-    if (e.name === 'AbortError') track('export_canceled'); else track('export_failed', { reason: String(e.name || 'Error') });
+    const took = Math.round((performance.now() - startedAt) / 1000);
+    if (e.name === 'AbortError') track('export_canceled', { export_id: exportId, stage, took });
+    else track('export_failed', { export_id: exportId, stage, kind: String(e.name || 'Error').slice(0, 40), msg: String(e.message || '').slice(0, 120), took });
     toast(e.name === 'AbortError' ? t('toast.canceled') : (e.message || t('toast.exportErr')));
   } finally {
     state.exporting = false;
@@ -688,7 +707,7 @@ async function init() {
     state.serverMp4 = Boolean(j.ffmpeg);
   } catch { state.serverMp4 = false; }
   syncLangUI();
-  track('visit', { lang: state.lang, w: window.innerWidth, h: window.innerHeight, mobile: window.innerWidth <= 900 });
+  track('visit', { lang: state.lang, w: window.innerWidth, h: window.innerHeight, is_mobile: window.innerWidth <= 900 });
 }
 init();
 
