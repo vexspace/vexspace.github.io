@@ -172,6 +172,13 @@ export function initInquiry(options) {
     renderPhotos();
   });
   $('#inq-cancel').addEventListener('click', close);
+  // 창 밖(어두운 배경)을 누르면 닫는다. 적던 내용은 지우지 않아서 다시 열면 그대로 있다.
+  // 누르기 시작한 곳도 배경일 때만 닫는다 — 글자를 끌어 고르다가 창 밖에서 손을 떼는 경우에 닫히지 않게.
+  const modal = $('#inquiry');
+  let downOnBackdrop = false;
+  modal.addEventListener('pointerdown', (e) => { downOnBackdrop = e.target === modal; });
+  modal.addEventListener('click', (e) => { if (e.target === modal && downOnBackdrop && !sending) close(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.hidden && !sending) close(); });
   $('#inq-send').addEventListener('click', send);
 }
 
