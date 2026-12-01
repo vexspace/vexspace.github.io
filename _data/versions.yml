@@ -13,9 +13,9 @@
 # calit: 안드로이드 앱의 강제 업데이트는 여전히 Calit 백엔드(/api/config/app-version)가 가른다 — /calit/version.json 은 내려받기 안내용.
 pagemark:
   macos:
-    latest: "1.8.3"
+    latest: "1.8.4"
     # minimum: "1.6.0"
-    url: https://github.com/vexspace/vexspace.github.io/releases/download/pagemark-v1.8.3/Pagemark-1.8.3-arm64.dmg
+    url: https://github.com/vexspace/vexspace.github.io/releases/download/pagemark-v1.8.4/Pagemark-1.8.4-arm64.dmg
     os: macOS
     variant: Apple Silicon
     icon: apple
