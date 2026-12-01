@@ -37,7 +37,7 @@
           <small data-i18n="drop.sub">JPG / PNG / WEBP</small>
         </label>
         <div class="photo-slots" id="photo-slots" hidden></div>
-        <p class="hint photo-hint" id="photo-hint" hidden data-i18n-html="photo.hint">사진에서 <b>얼굴(중심)</b>을 누르면 그 부분이 화면에 잘 나오도록 맞춰요.</p>
+        <p class="hint photo-hint" id="photo-hint" hidden data-i18n-html="photo.hint">사진을 누르면 <b>영상에 나올 부분</b>을 맞출 수 있어요.</p>
       </section>
 
       <section class="step">
@@ -184,6 +184,20 @@
       <div class="modal-actions">
         <button class="btn ghost" id="consent-cancel" data-i18n="modal.cancel">취소</button>
         <button class="btn primary" id="consent-ok" disabled data-i18n="consent.ok">동의하고 영상 만들기</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal" id="crop" hidden>
+    <div class="modal-card crop-card" role="dialog" aria-modal="true" aria-labelledby="crop-title">
+      <h3 id="crop-title" data-i18n="crop.title">사진 맞추기</h3>
+      <p class="modal-desc" data-i18n="crop.hint">밝은 부분이 영상에 나와요. 점선 안쪽은 영상 내내 보여요.</p>
+      <div class="crop-stage"><canvas id="crop-canvas" tabindex="0" aria-label="사진 위치. 끌거나 방향키로 옮겨요" data-i18n-attr="aria-label:crop.stage"></canvas></div>
+      <label class="crop-zoom"><span data-i18n="crop.zoom">확대</span><input type="range" id="crop-zoom" min="1" max="3" step="0.01" value="1"><output id="crop-zoom-out">100%</output></label>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" id="crop-reset" data-i18n="crop.reset">처음대로</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn ghost" id="crop-cancel" data-i18n="modal.cancel">취소</button>
+        <button type="button" class="btn primary" id="crop-apply" data-i18n="crop.apply">적용</button>
       </div>
     </div>
   </div>

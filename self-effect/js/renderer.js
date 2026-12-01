@@ -4,10 +4,11 @@
 import { TEMPLATES } from './templates.js';
 import * as FX from './effects.js';
 import { shapePath } from './kit.js';
-import { clamp, lerp, formatData, withTexts } from './util.js';
+import { clamp, formatData, withTexts } from './util.js';
+import { DEFAULT_CROP, cropKey, getCrop, photoRect } from './crop.js';
 
-// 장면마다 번갈아 쓰는 카메라 무빙 (z: 줌, px/py: 여백 대비 이동 -1~1)
-const MOTIONS = [
+// 컷마다 번갈아 쓰는 카메라 무빙 (z: 줌, px/py: 확대로 생긴 여유 대비 이동 -1~1). 실제 배율·이동은 crop.js가 계산한다
+export const MOTIONS = [
   { z0: 1.0, z1: 1.12, px0: 0, px1: 0, py0: 0, py1: -0.3 },
   { z0: 1.14, z1: 1.02, px0: 0, px1: 0, py0: 0, py1: 0 },
   { z0: 1.1, z1: 1.12, px0: -0.8, px1: 0.8, py0: 0, py1: 0 },
@@ -26,6 +27,7 @@ export class Renderer {
     this.ctx = canvas.getContext('2d');
     this.photos = [];
     this.settings = { ...DEFAULT_SETTINGS };
+    this.ratio = '16:9'; // 화면 비율 이름. 사진마다 맞춘 값(crops)을 찾는 키에 쓴다
     this.data = formatData({});
     this.texts = {}; // 사용자가 고친 글자: { [스타일 id]: { [원래 글자]: 새 글자 } }
     this.looks = {}; // 글자별 크기·색: { [스타일 id]: { [원래 글자]: { scale, color } } }
@@ -62,11 +64,20 @@ export class Renderer {
     return Math.max(1, ...regions.map((r) => (r.offset || 0) + 1));
   }
 
+  /** 지금 스타일에서 slot번째 컷의 사진 자리(없으면 화면 전체). 「사진 맞추기」 창이 틀의 비율·모양에 쓴다 */
+  photoRegion(slot) {
+    const tpl = TEMPLATES[this.settings.template] || TEMPLATES.classic;
+    const full = { x: 0, y: 0, w: this.canvas.width, h: this.canvas.height };
+    if (!tpl.photo) return full;
+    return [].concat(tpl.photo(this.makeEnv(3, true, tpl))).find((r) => (r.offset || 0) === slot) || full;
+  }
+
   /** 영역 r 안에 t 시점의 사진을 그린다. r.offset 번째 컷의 사진을 쓰고, 그 컷이 비어 있으면 첫 번째 사진을 쓴다 */
   drawPhotos(t, r) {
     const { ctx } = this;
     const off = r.offset || 0;
-    const ph = this.photos[off] || this.photos.find(Boolean);
+    const own = this.photos[off];
+    const ph = own || this.photos.find(Boolean);
     ctx.fillStyle = '#0d0b0a';
     ctx.fillRect(r.x, r.y, r.w, r.h);
     if (!ph) {
@@ -77,20 +88,14 @@ export class Renderer {
       ctx.fillRect(r.x, r.y, r.w, r.h);
       return;
     }
-    this.drawPhoto(ph, MOTIONS[off % MOTIONS.length], clamp(t / this.settings.sceneDuration), 1, r);
+    // 그 컷의 사진이면 맞춘 값을 쓰고, 첫 번째 사진이 대신 들어간 컷은 기본 위치로 그린다
+    const crop = own ? getCrop(own, cropKey(this.settings.template, this.ratio, off)) : DEFAULT_CROP;
+    this.drawPhoto(ph, MOTIONS[off % MOTIONS.length], clamp(t / this.settings.sceneDuration), 1, r, crop);
   }
 
-  drawPhoto(ph, m, p, alpha, r) {
+  drawPhoto(ph, m, p, alpha, r, crop = DEFAULT_CROP) {
     const { ctx } = this;
-    const k = this.settings.motion;
-    const iw = ph.img.width, ih = ph.img.height;
-    const base = Math.max(r.w / iw, r.h / ih);
-    const z = 1 + (lerp(m.z0, m.z1, p) - 1) * k;
-    const dw = iw * base * z, dh = ih * base * z;
-    let x = r.w / 2 - ph.fx * dw + lerp(m.px0, m.px1, p) * (dw - r.w) * 0.5 * Math.min(1, k);
-    let y = r.h / 2 - ph.fy * dh + lerp(m.py0, m.py1, p) * (dh - r.h) * 0.5 * Math.min(1, k);
-    x = clamp(x, r.w - dw, 0);
-    y = clamp(y, r.h - dh, 0);
+    const { x, y, w: dw, h: dh } = photoRect(ph.img.width, ph.img.height, r.w, r.h, crop, m, p, this.settings.motion);
     ctx.save();
     ctx.globalAlpha *= alpha;
     ctx.imageSmoothingQuality = 'high';

@@ -1,4 +1,4 @@
-import { Renderer, DEFAULT_SETTINGS } from './renderer.js';
+import { Renderer, DEFAULT_SETTINGS, MOTIONS } from './renderer.js';
 import { TEMPLATES, CATEGORIES } from './templates.js';
 import { formatData, fontsDirty, loadSeenFonts } from './util.js';
 import { exportVideo, AudioBus } from './exporter.js';
@@ -6,6 +6,8 @@ import { api } from './config.js';
 import { track, trackSettled, trackError, newId } from './track.js';
 import { LANGS, t, getLang, setLang, detectLang, applyDom, tplName, tplDesc } from './i18n.js';
 import { initInquiry, syncInquiryLang } from './inquiry.js';
+import { cropKey, getCrop } from './crop.js';
+import { initCropDialog, openCrop, closeCrop } from './crop-dialog.js';
 
 const $ = (s) => document.querySelector(s);
 const RATIOS = { '16:9': [1920, 1080], '9:16': [1080, 1920], '4:5': [1080, 1350], '1:1': [1080, 1080] };
@@ -96,6 +98,7 @@ function sizePreview() {
   const k = Math.min(1, (cssW * dpr) / W);
   const pw = Math.round(W * k), ph = Math.round(H * k);
   if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
+  renderer.ratio = state.ratio;
   draw();
 }
 
@@ -109,7 +112,7 @@ function syncProbe() {
   const k = 320 / Math.max(W, H);
   const pw = Math.round(W * k), ph = Math.round(H * k);
   if (fontProbe.canvas.width !== pw || fontProbe.canvas.height !== ph) { fontProbe.canvas.width = pw; fontProbe.canvas.height = ph; }
-  Object.assign(fontProbe, { photos: state.photos, settings: { ...state.settings }, data: renderer.data, texts: state.texts, looks: state.looks });
+  Object.assign(fontProbe, { ratio: state.ratio, photos: state.photos, settings: { ...state.settings }, data: renderer.data, texts: state.texts, looks: state.looks });
 }
 async function syncFonts() {
   if (fontBusy) return;
@@ -127,6 +130,7 @@ async function syncFonts() {
 
 function applyAll() {
   renderer.photos = state.photos;
+  renderer.ratio = state.ratio;
   renderer.settings = { ...state.settings };
   renderer.data = formatData(state.info);
   renderer.texts = state.texts;
@@ -194,7 +198,8 @@ $('#scrub').addEventListener('input', (e) => {
   updateTimeUI();
 });
 document.addEventListener('keydown', (e) => {
-  if (e.code === 'Space' && !['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(document.activeElement.tagName)) {
+  // 창(사진 맞추기 등)이 열려 있을 때는 그 뒤에서 재생을 시작하지 않는다
+  if (e.code === 'Space' && !document.querySelector('.modal:not([hidden])') && !['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(document.activeElement.tagName)) {
     e.preventDefault();
     state.playing ? pause() : play();
   }
@@ -219,7 +224,7 @@ async function loadPhoto(file) {
     th.width = Math.round(c.width * ts);
     th.height = Math.round(c.height * ts);
     th.getContext('2d').drawImage(c, 0, 0, th.width, th.height);
-    return { id: uid(), name: file.name, img: c, thumb: th.toDataURL('image/jpeg', 0.82), fx: 0.5, fy: 0.4, ow: img.naturalWidth, oh: img.naturalHeight };
+    return { id: uid(), name: file.name, img: c, thumb: th.toDataURL('image/jpeg', 0.82), crops: {}, ow: img.naturalWidth, oh: img.naturalHeight };
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -267,7 +272,35 @@ function removePhoto(index) {
   applyAll();
 }
 
-// 왼쪽 사진 패널: 지금 스타일의 컷 수만큼 칸을 보여 준다. 칸의 사진을 클릭하면 얼굴(중심) 위치를 잡는다.
+// 「사진 맞추기」 창을 열어 i번째 컷의 사진에서 영상에 나올 부분(위치·확대)을 정한다.
+// 맞춘 값은 그 사진의 crops에 스타일 × 화면 비율 × 컷마다 따로 둔다(사진과 함께 메모리에만 있다).
+async function openCropFor(i) {
+  const p = state.photos[i];
+  if (!p || state.exporting) return;
+  if (state.playing) pause();
+  syncProbe();
+  const style_id = state.settings.template, ratio = state.ratio;
+  const key = cropKey(style_id, ratio, i);
+  const before = getCrop(p, key);
+  track('photo_crop_opened', { slot: i, style_id, ratio });
+  const res = await openCrop({
+    photo: p,
+    title: slotCount() > 1 ? t('crop.title.slot', { n: i + 1 }) : t('crop.title'),
+    region: fontProbe.photoRegion(i),
+    motion: MOTIONS[i % MOTIONS.length],
+    k: state.settings.motion,
+    crop: before,
+  });
+  if (!res || state.photos[i] !== p || state.exporting) return;
+  const { cx, cy, zoom, reset } = res;
+  if (reset) delete p.crops[key]; else p.crops[key] = { cx, cy, zoom };
+  const after = getCrop(p, key);
+  const moved = Math.abs(after.cx - before.cx) > 0.001 || Math.abs(after.cy - before.cy) > 0.001;
+  track('photo_cropped', { slot: i, style_id, ratio, zoom: Math.round(after.zoom * 100), moved, reset });
+  applyAll();
+}
+
+// 왼쪽 사진 패널: 지금 스타일의 컷 수만큼 칸을 보여 준다. 칸의 사진을 누르면 「사진 맞추기」 창이 열린다.
 let photoKey = '';
 function renderPhotoPanel() {
   const any = hasPhoto();
@@ -301,15 +334,8 @@ function renderPhotoPanel() {
         const img = document.createElement('img');
         img.src = p.thumb;
         img.alt = t('photo.alt');
-        const dot = document.createElement('span');
-        dot.className = 'focus-dot';
-        wrap.append(img, dot);
-        img.addEventListener('click', (e) => {
-          const r = img.getBoundingClientRect();
-          p.fx = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
-          p.fy = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
-          applyAll();
-        });
+        wrap.append(img);
+        wrap.addEventListener('click', () => openCropFor(i));
         tile.appendChild(wrap);
         if (slots === 1) {
           const name = document.createElement('b');
@@ -318,6 +344,12 @@ function renderPhotoPanel() {
         }
         const actions = document.createElement('div');
         actions.className = 'slot-actions';
+        const fit = document.createElement('button');
+        fit.type = 'button';
+        fit.className = 'btn ghost small crop';
+        fit.textContent = t('photo.crop');
+        fit.addEventListener('click', () => openCropFor(i));
+        actions.appendChild(fit);
         const change = document.createElement('button');
         change.type = 'button';
         change.className = 'btn ghost small';
@@ -344,11 +376,6 @@ function renderPhotoPanel() {
       box.appendChild(tile);
     }
   }
-  // 얼굴 위치 점은 매번 맞춘다(사진을 클릭해 바꾼 값 반영)
-  box.querySelectorAll('.photo-slot').forEach((tile, i) => {
-    const p = state.photos[i], dot = tile.querySelector('.focus-dot');
-    if (p && dot) { dot.style.left = `${p.fx * 100}%`; dot.style.top = `${p.fy * 100}%`; }
-  });
 }
 
 const dz = $('#dropzone');
@@ -453,6 +480,7 @@ function bindSlider() {
 function renderThumbCanvases() {
   Object.entries(thumbRenderers).forEach(([id, r]) => {
     r.photos = state.photos;
+    r.ratio = state.ratio;
     r.settings = { ...state.settings, template: id };
     r.texts = state.texts;
     r.looks = state.looks;
@@ -752,6 +780,7 @@ async function convertToMp4(blob) {
 }
 
 $('#export-btn').addEventListener('click', async () => {
+  closeCrop(); // 맞추던 창이 열려 있으면 닫는다(녹화 중에 값이 바뀌지 않게)
   if (!hasPhoto()) return toast(t('toast.needPhoto'));
   const q = await refreshQuota();
   const exportId = newId();
@@ -820,6 +849,7 @@ document.addEventListener('visibilitychange', () => {
 // ── 언어 ──
 // 화면 글자(data-i18n)와 스크립트가 만든 글자를 지금 언어로 다시 채운다
 // 문의하기: 고른 스타일·화면 비율·언어를 함께 보낸다(무엇을 하다 생긴 문제인지 알 수 있게)
+initCropDialog();
 initInquiry({ toast, getContext: () => `${state.settings.template} · ${state.ratio} · ${state.settings.sceneDuration}s · ${state.lang}` });
 
 function syncLangUI() {
