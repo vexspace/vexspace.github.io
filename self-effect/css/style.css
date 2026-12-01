@@ -100,7 +100,7 @@ button { cursor: pointer; }
 .field input:not([type=range]):not([type=color]), .field select { height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; outline: none; transition: border-color .15s; }
 .field input:focus, .field select:focus { border-color: var(--accent); }
 .field.inline { flex-direction: row; align-items: center; gap: 10px; margin: 0; }
-.field.inline > span { color: #b8ada3; }
+.field.inline > span { color: #b8ada3; white-space: nowrap; }
 .field.inline select { background: #24211e; border-color: #38332e; color: #eee; }
 input[type=range] { accent-color: var(--accent); width: 100%; }
 
@@ -159,7 +159,7 @@ body.playing .play .i-pause { display: block; }
 .time { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; color: #aaa; min-width: 84px; text-align: right; }
 .export-bar { display: flex; align-items: center; gap: 10px; padding: 12px 24px 18px; border-top: 1px solid #2a2622; }
 .export-bar .spacer { flex: 1; }
-.quota { font-size: 12px; color: #a59b91; }
+.quota { font-size: 12px; color: #a59b91; white-space: nowrap; }
 .export-bar .btn.ghost { background: transparent; color: #eee; border-color: #3a352f; }
 body.exporting .panel, body.exporting .photo-panel, body.exporting .styles, body.exporting .player, body.exporting .export-bar { pointer-events: none; opacity: .5; }
 
@@ -224,6 +224,16 @@ body.doc-page .topbar { background: #fff; }
 .doc th { background: #f3ede4; font-weight: 700; white-space: nowrap; }
 .doc mark { background: #ffe9a8; padding: 0 4px; border-radius: 3px; }
 .doc .brand-link, .brand-mark[href] { color: inherit; text-decoration: none; }
+
+/* 가운데 칸이 좁으면(모바일 전체, 데스크톱은 창 폭 1320px 이하) 「영상 만들기」 줄이 한 줄에 안 들어간다.
+   남은 횟수는 첫 줄을 통째로 쓰고, 그 아래에 화질 선택과 버튼을 둔다. 한 줄에 두면 글자가 세로로 쪼개지거나 버튼이 옆 칸으로 넘친다. */
+@media (max-width: 1320px) {
+  .export-bar { flex-wrap: wrap; row-gap: 8px; }
+  .export-bar .quota { order: -1; flex-basis: 100%; text-align: center; }
+  .export-bar .field.inline > span { display: none; }
+  .export-bar .btn.primary { flex: 1; }
+  .export-bar .spacer { display: none; }
+}
 
 @media (max-width: 900px) {
   .layout { display: flex; flex-direction: column; height: auto; }
