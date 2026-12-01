@@ -28,6 +28,7 @@ export class Renderer {
     this.settings = { ...DEFAULT_SETTINGS };
     this.data = formatData({});
     this.texts = {}; // 사용자가 고친 글자: { [스타일 id]: { [원래 글자]: 새 글자 } }
+    this.looks = {}; // 글자별 크기·색: { [스타일 id]: { [원래 글자]: { scale, color } } }
   }
 
   /** 지금 스타일이 화면에 그리는 글자 목록(원래 글자, 등장 순서, 중복 제거). 시간에 따라 바뀌는 글자는 뺀다 */
@@ -100,7 +101,7 @@ export class Renderer {
   /** @param still 포스터 이미지/썸네일용: 모든 텍스트가 다 나타난 상태 */
   render(t, { still = false, log = null } = {}) {
     const tpl = TEMPLATES[this.settings.template] || TEMPLATES.classic;
-    withTexts(this.texts?.[tpl.id], log, () => this.draw(t, still, tpl));
+    withTexts(this.texts?.[tpl.id], log, () => this.draw(t, still, tpl), this.looks?.[tpl.id]);
   }
 
   draw(t, still, tpl) {

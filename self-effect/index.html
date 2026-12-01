@@ -27,15 +27,62 @@
 
   <main class="layout">
     <aside class="photo-panel">
-      <h2><span class="no">01</span><span data-i18n="s.photo">사진</span></h2>
-      <input type="file" id="file-input" accept="image/*" multiple hidden />
-      <label class="dropzone" id="dropzone" for="file-input">
-        <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" d="M4 16l4.5-4.5 3 3L16 10l4 4M4 5h16v14H4zM8.5 9a1 1 0 100-.01"/></svg>
-        <strong data-i18n="drop.title">웨딩 사진을 끌어다 놓거나 눌러서 고르세요</strong>
-        <small data-i18n="drop.sub">사진 한 장으로 영상 하나를 만들어요 · JPG / PNG / WEBP</small>
-      </label>
-      <div class="photo-slots" id="photo-slots" hidden></div>
-      <p class="hint photo-hint" id="photo-hint" hidden data-i18n-html="photo.hint">사진에서 <b>얼굴(중심)</b>을 누르면 그 부분이 화면에 잘 나오도록 맞춰요.</p>
+      <section class="step">
+        <h2><span class="no">01</span><span data-i18n="s.photo">사진</span></h2>
+        <input type="file" id="file-input" accept="image/*" multiple hidden />
+        <label class="dropzone" id="dropzone" for="file-input">
+          <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" d="M4 16l4.5-4.5 3 3L16 10l4 4M4 5h16v14H4zM8.5 9a1 1 0 100-.01"/></svg>
+          <strong data-i18n="drop.title">웨딩 사진을 끌어다 놓거나 눌러서 고르세요</strong>
+          <small data-i18n="drop.sub">JPG / PNG / WEBP</small>
+        </label>
+        <div class="photo-slots" id="photo-slots" hidden></div>
+        <p class="hint photo-hint" id="photo-hint" hidden data-i18n-html="photo.hint">사진에서 <b>얼굴(중심)</b>을 누르면 그 부분이 화면에 잘 나오도록 맞춰요.</p>
+      </section>
+
+      <section class="step">
+        <h2><span class="no">02</span><span data-i18n="ratio">화면 비율</span></h2>
+        <div class="field">
+          <select id="ratio" aria-label="화면 비율" data-i18n-attr="aria-label:ratio">
+            <option value="16:9" data-i18n="ratio.screen">16:9 · 식장 스크린</option>
+            <option value="9:16" data-i18n="ratio.mobile">9:16 · 모바일</option>
+            <option value="4:5" data-i18n="ratio.feed">4:5 · 피드</option>
+            <option value="1:1" data-i18n="ratio.square">1:1 · 정사각형</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="step">
+        <h2><span class="no">03</span><span data-i18n="length">영상 길이</span> <em><output id="scene-out"></output></em></h2>
+        <input id="scene" type="range" min="3" max="20" step="0.5" aria-label="영상 길이" data-i18n-attr="aria-label:length" />
+        <label class="check fade-check"><input type="checkbox" id="fadeout" /> <span data-i18n="fadeout">마지막에 천천히 어두워지기</span></label>
+      </section>
+
+      <section class="step">
+        <h2><span class="no">04</span><span data-i18n="s.look">색감 · 움직임</span></h2>
+        <div class="grid2">
+          <label class="field"><span data-i18n="filter">색감</span>
+            <select id="filter">
+              <option value="auto" data-i18n="filter.auto">스타일 기본</option>
+              <option value="none" data-i18n="filter.none">원본</option>
+              <option value="soft" data-i18n="filter.soft">화사하게</option>
+              <option value="dream" data-i18n="filter.dream">몽환적으로</option>
+              <option value="fade" data-i18n="filter.fade">필름 페이드</option>
+              <option value="sepia" data-i18n="filter.sepia">세피아</option>
+              <option value="warm" data-i18n="filter.warm">따뜻하게</option>
+              <option value="cool" data-i18n="filter.cool">시원하게</option>
+              <option value="vintage" data-i18n="filter.vintage">빈티지</option>
+              <option value="mono" data-i18n="filter.mono">흑백</option>
+            </select>
+          </label>
+          <label class="field"><span data-i18n="motion">움직임</span>
+            <select id="motion">
+              <option value="0.5" data-i18n="motion.calm">잔잔하게</option>
+              <option value="1" data-i18n="motion.normal">보통</option>
+              <option value="1.6" data-i18n="motion.dynamic">역동적으로</option>
+            </select>
+          </label>
+        </div>
+      </section>
     </aside>
 
     <section class="stage">
@@ -62,48 +109,10 @@
 
     <aside class="panel">
       <section class="step">
-        <h2><span class="no">03</span><span data-i18n="s.text">글자</span> <em data-i18n="s.text.sub">이 스타일에 나오는 글자</em></h2>
-        <p class="hint text-hint" data-i18n="text.hint">화면에 나오는 순서대로예요. 고친 칸은 금색으로 표시되고 ↺ 로 되돌릴 수 있어요. 칸을 비우면 그 글자는 숨겨져요.</p>
+        <h2><span class="no">06</span><span data-i18n="s.text">글자</span> <em data-i18n="s.text.sub">이 스타일에 나오는 글자</em></h2>
         <div class="texts" id="texts"></div>
         <button type="button" class="btn ghost small" id="texts-reset" disabled data-i18n="text.reset">모두 기본값으로 되돌리기</button>
-      </section>
-
-      <section class="step">
-        <h2><span class="no">04</span><span data-i18n="s.detail">세부 설정</span></h2>
-        <div class="field"><span data-i18n="ratio">화면 비율</span></div>
-        <div class="seg" id="ratio-seg" role="radiogroup" aria-label="화면 비율" data-i18n-attr="aria-label:ratio">
-          <button data-v="16:9">16:9 <small data-i18n="ratio.screen">식장 스크린</small></button>
-          <button data-v="9:16">9:16 <small data-i18n="ratio.mobile">모바일</small></button>
-          <button data-v="4:5">4:5 <small data-i18n="ratio.feed">피드</small></button>
-          <button data-v="1:1">1:1</button>
-        </div>
-        <label class="field range"><span><span data-i18n="length">영상 길이</span> <output id="scene-out"></output></span>
-          <input id="scene" type="range" min="3" max="20" step="0.5" /></label>
-        <label class="check fade-check"><input type="checkbox" id="fadeout" /> <span data-i18n="fadeout">마지막에 천천히 어두워지기</span></label>
-        <div class="grid2">
-          <label class="field"><span data-i18n="filter">색감</span>
-            <select id="filter">
-              <option value="auto" data-i18n="filter.auto">스타일 기본</option>
-              <option value="none" data-i18n="filter.none">원본</option>
-              <option value="soft" data-i18n="filter.soft">화사하게</option>
-              <option value="dream" data-i18n="filter.dream">몽환적으로</option>
-              <option value="fade" data-i18n="filter.fade">필름 페이드</option>
-              <option value="sepia" data-i18n="filter.sepia">세피아</option>
-              <option value="warm" data-i18n="filter.warm">따뜻하게</option>
-              <option value="cool" data-i18n="filter.cool">시원하게</option>
-              <option value="vintage" data-i18n="filter.vintage">빈티지</option>
-              <option value="mono" data-i18n="filter.mono">흑백</option>
-            </select>
-          </label>
-          <label class="field"><span data-i18n="motion">움직임</span>
-            <select id="motion">
-              <option value="0.5" data-i18n="motion.calm">잔잔하게</option>
-              <option value="1" data-i18n="motion.normal">보통</option>
-              <option value="1.6" data-i18n="motion.dynamic">역동적으로</option>
-            </select>
-          </label>
-        </div>
-        <div class="field"><span data-i18n="color">글자 색</span>
+        <div class="field all-color"><span data-i18n="color">전체 글자 색</span>
           <div class="swatches" id="swatches">
             <button data-c="auto" class="auto" title="스타일 기본색" data-i18n="color.auto" data-i18n-attr="title:color.auto.title">기본</button>
             <button data-c="#ffffff" style="--c:#ffffff" title="화이트" data-i18n-attr="title:color.white"></button>
@@ -114,21 +123,23 @@
             <label class="custom" title="직접 선택" data-i18n-attr="title:color.custom"><input type="color" id="color-custom" /></label>
           </div>
         </div>
-        <div class="field music-field"><span><span data-i18n="music">배경 음악</span> <em data-i18n="optional">선택</em></span>
-          <div class="music">
-            <label class="btn ghost"><input type="file" id="music-input" accept="audio/*" hidden /><span data-i18n="music.pick">음악 파일 선택</span></label>
-            <span class="music-name" id="music-name" data-i18n="music.none">없음</span>
-            <button class="icon-btn" id="music-clear" hidden title="음악 제거" data-i18n-attr="title:music.clear">×</button>
-          </div>
-          <p class="hint" data-i18n="music.hint">영상 길이에 맞춰 반복되고, 끝에서 자연스럽게 줄어들어요. 저작권이 있는 음원은 사용에 주의하세요.</p>
+      </section>
+
+      <section class="step">
+        <h2><span class="no">07</span><span data-i18n="music">배경 음악</span> <em data-i18n="optional">선택</em></h2>
+        <div class="music">
+          <label class="btn ghost"><input type="file" id="music-input" accept="audio/*" hidden /><span data-i18n="music.pick">음악 파일 선택</span></label>
+          <span class="music-name" id="music-name" data-i18n="music.none">없음</span>
+          <button class="icon-btn" id="music-clear" hidden title="음악 제거" data-i18n-attr="title:music.clear">×</button>
         </div>
+        <p class="hint" data-i18n="music.hint">저작권이 있는 음원은 사용에 주의하세요.</p>
         <audio id="audio" preload="auto"></audio>
       </section>
     </aside>
 
     <section class="styles">
       <div class="styles-head">
-        <h2><span class="no">02</span><span data-i18n="s.style">스타일</span></h2>
+        <h2><span class="no">05</span><span data-i18n="s.style">스타일</span></h2>
         <div class="chips" id="cats" role="group" aria-label="스타일 분류" data-i18n-attr="aria-label:cats.label"></div>
       </div>
       <div class="styles-row">

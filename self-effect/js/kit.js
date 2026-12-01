@@ -1,5 +1,5 @@
 // 포스터 디자인용 빌딩 블록: 도형/프레임, 장식(잎·리스·달력·스탬프), 텍스트 배치
-import { txt, rich, appear, clamp, rnd, setFont, note, heart, tx, quiet, FONTS as F } from './util.js';
+import { txt, rich, appear, clamp, rnd, setFont, note, heart, tx, quiet, lookOf, FONTS as F } from './util.js';
 
 export const TAU = Math.PI * 2;
 export const up = (s) => (s || '').toUpperCase();
@@ -77,15 +77,23 @@ export function stack(ctx, e, box, lines, o = {}) {
   const { align = 'center', valign = 'center', t0 = 1.0, dt = 0.25, dur = 1.4, color = e.color } = o;
   lines = lines.filter((l) => l && (l.draw || l.rich || l.t));
   let total = 0;
-  lines.forEach((l, i) => { l._g = i === 0 ? 0 : (l.g ?? 1.2); l._h = l.h ?? l.z; total += l._g + l._h; });
+  // 사용자가 키우거나 줄인 줄은 그만큼 자리를 더(덜) 차지하게 해서 위아래 줄과 겹치지 않게 한다
+  const lineK = (l) => {
+    if (l.t) return lookOf(l.up ? up(l.t) : l.t).k;
+    if (l.rich) return Math.max(...l.rich(1).filter((p) => p.text).map((p) => lookOf(p.text).k), 0) || 1;
+    return 1;
+  };
+  let total0 = 0; // 사용자가 크기를 바꾸기 전의 높이
+  lines.forEach((l, i) => { l._k = lineK(l); l._g = i === 0 ? 0 : (l.g ?? 1.2); l._h = (l.h ?? l.z) * l._k; total += l._g + l._h; total0 += l._g + (l.h ?? l.z); });
   const sc = e.L ? (o.ls ?? 1) : (o.ps ?? 1); // 가로형/세로형별 텍스트 블록 확대 (넘치면 아래에서 자동 축소)
-  const U = e.s * sc * Math.min(1, box.h / (total * e.s * sc));
+  // 자동 축소는 원래 높이로 정한다. 키운 높이로 정하면 한 줄을 키울 때 블록 전체가 줄어 키운 효과가 사라진다
+  const U = e.s * sc * Math.min(1, box.h / (total0 * e.s * sc));
   let y = valign === 'top' ? box.y : valign === 'bottom' ? box.y + box.h - total * U : box.y + (box.h - total * U) / 2;
   const x = align === 'left' ? box.x : align === 'right' ? box.x + box.w : box.x + box.w / 2;
   lines.forEach((l, i) => {
     y += l._g * U;
     const a = appear(e.t, l.d ?? (t0 + i * dt), dur);
-    const by = y + (l.z || l._h) * U * 0.82 + (1 - a) * U * 1.5;
+    const by = y + (l.z ? l.z * l._k : l._h) * U * 0.82 + (1 - a) * U * 1.5;
     if (l.draw) { l.align = align; l.color ??= l.c || color; l.draw(ctx, x, y, U, a, box); }
     else if (l.rich) rich(ctx, l.rich(U), x, by, { align, color: l.c || color, alpha: a * (l.a ?? 1), maxW: box.w, shadow: l.sh ? l.sh * U : 0 });
     else {
@@ -120,7 +128,9 @@ export const heartNames = (f, family, z, weight = 400, heartColor = '#e58a94') =
 // ── 텍스트 변형 ──
 /** 원을 따라 쓰는 글자. center: 글 중앙의 각도(라디안, -PI/2 = 위). fit: 원 전체를 채우도록 자간 자동 */
 export function arcText(ctx, text, cx, cy, r, center, o = {}) {
-  const { family = F.ksans, size = 16, weight = 400, style = 'normal', color = '#fff', spacing = 0, alpha = 1, fit = false } = o;
+  const look = lookOf(text);
+  const { family = F.ksans, weight = 400, style = 'normal', spacing = 0, alpha = 1, fit = false } = o;
+  const size = (o.size ?? 16) * look.k, color = look.color || o.color || '#fff';
   text = tx(text) || '';
   note(text);
   ctx.save();
@@ -147,7 +157,9 @@ export function arcText(ctx, text, cx, cy, r, center, o = {}) {
 }
 /** 세로쓰기 */
 export function vtext(ctx, text, x, yTop, o = {}) {
-  const { family = F.kserif, size = 16, weight = 400, color = '#000', alpha = 1, lh = 1.2 } = o;
+  const look = lookOf(text);
+  const { family = F.kserif, weight = 400, alpha = 1, lh = 1.2 } = o;
+  const size = (o.size ?? 16) * look.k, color = look.color || o.color || '#000';
   text = tx(text) || '';
   note(text);
   ctx.save();
@@ -160,7 +172,10 @@ export function vtext(ctx, text, x, yTop, o = {}) {
 }
 /** 자동 줄바꿈(영문 단어 기준). 그린 줄 수 반환 */
 export function wrapText(ctx, text, x, y, maxW, lh, o = {}) {
-  const { family = F.eserif, size = 16, weight = 400, style = 'normal', color = '#000', alpha = 1, justify = false, maxLines = 99 } = o;
+  const look = lookOf(text);
+  const { family = F.eserif, weight = 400, style = 'normal', alpha = 1, justify = false, maxLines = 99 } = o;
+  const size = (o.size ?? 16) * look.k, color = look.color || o.color || '#000';
+  lh *= look.k;
   text = tx(text) || '';
   note(text);
   ctx.save();
@@ -299,13 +314,14 @@ export function strokeHeart(ctx, cx, cy, s, color, lw, a = 1, fill = false) {
 /** 붉은 낙관(도장): 2×2 글자 */
 export function seal(ctx, x, y, s, text, color = '#b3372b', a = 1) {
   if (a <= 0) return;
+  const look = lookOf(text);
   text = tx(text) || '';
   note(text);
   ctx.save(); ctx.globalAlpha *= a;
   ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x, y, s, s, s * 0.08); ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = s * 0.025; ctx.strokeRect(x + s * 0.07, y + s * 0.07, s * 0.86, s * 0.86);
-  setFont(ctx, 'normal', 400, s * 0.36, F.song);
-  ctx.fillStyle = '#fff6ea'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  setFont(ctx, 'normal', 400, s * 0.36 * Math.min(1.25, look.k), F.song); // 도장 안에 들어가야 해서 키우는 폭을 제한한다
+  ctx.fillStyle = look.color || '#fff6ea'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const c = [...text];
   // 전통 방식: 오른쪽 위 → 오른쪽 아래 → 왼쪽 위 → 왼쪽 아래
   [[0.71, 0.3], [0.71, 0.72], [0.29, 0.3], [0.29, 0.72]].forEach(([px, py], i) => c[i] && ctx.fillText(c[i], x + s * px, y + s * py));

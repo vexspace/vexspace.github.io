@@ -9,6 +9,7 @@ import { LANGS, t, getLang, setLang, detectLang, applyDom, tplName, tplDesc } fr
 const $ = (s) => document.querySelector(s);
 const RATIOS = { '16:9': [1920, 1080], '9:16': [1080, 1920], '4:5': [1080, 1350], '1:1': [1080, 1080] };
 const STORE_KEY = 'self-effect:v1';
+const LOOK_COLORS = ['#ffffff', '#f8f1e4', '#ead6a6', '#ffd9e1', '#1f1c1a']; // 글자별 색 견본(전체 글자 색과 같은 목록)
 const OLD_STORE_KEY = 'moving-poster:v2'; // 이름을 바꾸기 전의 키. 남아 있으면 한 번 옮겨 온 뒤 지운다.
 // 영상 만들기 전 확인(만 14세 이상 + 개인정보 처리방침 동의)의 버전. 처리방침이 중요하게 바뀌면 올려서 다시 동의받는다.
 const CONSENT_VERSION = '1';
@@ -35,6 +36,7 @@ const state = {
   info: { ...DEFAULT_INFO[getLang()] },
   settings: { ...DEFAULT_SETTINGS, ...saved.settings },
   texts: saved.texts && typeof saved.texts === 'object' ? saved.texts : {}, // 고친 글자: { [효과 id]: { [원래 글자]: 새 글자 } }
+  looks: saved.looks && typeof saved.looks === 'object' ? saved.looks : {}, // 글자별 크기·색: { [효과 id]: { [원래 글자]: { scale, color } } }
   ratio: RATIOS[saved.ratio] ? saved.ratio : '16:9',
   quality: saved.quality || '1080',
   consent: saved.consent || '',
@@ -54,7 +56,7 @@ let musicUrl = null;
 let musicName = '';
 
 function persist() {
-  localStorage.setItem(STORE_KEY, JSON.stringify({ settings: state.settings, texts: state.texts, ratio: state.ratio, quality: state.quality, consent: state.consent, lang: state.lang }));
+  localStorage.setItem(STORE_KEY, JSON.stringify({ settings: state.settings, texts: state.texts, looks: state.looks, ratio: state.ratio, quality: state.quality, consent: state.consent, lang: state.lang }));
 }
 
 function toast(msg, ms = 3200) {
@@ -106,7 +108,7 @@ function syncProbe() {
   const k = 320 / Math.max(W, H);
   const pw = Math.round(W * k), ph = Math.round(H * k);
   if (fontProbe.canvas.width !== pw || fontProbe.canvas.height !== ph) { fontProbe.canvas.width = pw; fontProbe.canvas.height = ph; }
-  Object.assign(fontProbe, { photos: state.photos, settings: { ...state.settings }, data: renderer.data, texts: state.texts });
+  Object.assign(fontProbe, { photos: state.photos, settings: { ...state.settings }, data: renderer.data, texts: state.texts, looks: state.looks });
 }
 async function syncFonts() {
   if (fontBusy) return;
@@ -127,6 +129,7 @@ function applyAll() {
   renderer.settings = { ...state.settings };
   renderer.data = formatData(state.info);
   renderer.texts = state.texts;
+  renderer.looks = state.looks;
   state.t = Math.min(state.t, renderer.duration);
   $('#export-btn').disabled = !hasPhoto();
   renderPhotoPanel();
@@ -365,14 +368,12 @@ document.addEventListener('drop', (e) => {
 
 // ── 스타일 ──
 function bindSeg() {
-  const seg = $('#ratio-seg');
-  const mark = () => seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === state.ratio)));
-  seg.addEventListener('click', (e) => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    state.ratio = b.dataset.v;
+  const sel = $('#ratio');
+  const mark = () => { sel.value = state.ratio; };
+  sel.addEventListener('change', () => {
+    if (!RATIOS[sel.value]) return;
+    state.ratio = sel.value;
     track('setting_changed', { key: 'ratio', value: state.ratio });
-    mark();
     persist();
     sizePreview();
     buildTemplateCards();
@@ -453,6 +454,7 @@ function renderThumbCanvases() {
     r.photos = state.photos;
     r.settings = { ...state.settings, template: id };
     r.texts = state.texts;
+    r.looks = state.looks;
     r.data = renderer.data;
     r.render(2.5, { still: true });
   });
@@ -497,11 +499,14 @@ function renderTexts() {
   const key = `${id}\n${list.join('\n')}`;
   const box = $('#texts');
   const map = () => state.texts[id] || {};
-  const anyEdited = () => list.some((o) => o in map());
+  const looks = () => state.looks[id] || {};
+  const anyEdited = () => list.some((o) => o in map() || o in looks());
   if (key !== textKey) {
     textKey = key;
     box.innerHTML = '';
     list.forEach((orig) => {
+      const item = document.createElement('div');
+      item.className = 'text-item';
       const row = document.createElement('div');
       row.className = 'text-row';
       const input = document.createElement('input');
@@ -513,10 +518,79 @@ function renderTexts() {
       undo.type = 'button';
       undo.textContent = '↺';
       undo.title = t('text.undo');
+      // 이 문구의 크기·색 (Aa 를 누르면 펼쳐진다)
+      const lookBtn = document.createElement('button');
+      lookBtn.type = 'button';
+      lookBtn.className = 'look-btn';
+      lookBtn.textContent = 'Aa';
+      lookBtn.title = t('text.look');
+      lookBtn.setAttribute('aria-label', t('text.look'));
+      lookBtn.setAttribute('aria-expanded', 'false');
+      const panel = document.createElement('div');
+      panel.className = 'text-look';
+      panel.hidden = true;
+      const sizeLabel = document.createElement('label');
+      sizeLabel.className = 'look-size';
+      const sizeName = document.createElement('span');
+      sizeName.textContent = t('text.size');
+      const size = document.createElement('input');
+      Object.assign(size, { type: 'range', min: 50, max: 200, step: 5 });
+      const sizeOut = document.createElement('output');
+      sizeLabel.append(sizeName, size, sizeOut);
+      const colors = document.createElement('div');
+      colors.className = 'swatches look-colors';
+      colors.setAttribute('role', 'group');
+      colors.setAttribute('aria-label', t('text.color'));
+      const auto = document.createElement('button');
+      auto.type = 'button'; auto.className = 'auto'; auto.dataset.c = ''; auto.textContent = t('color.auto');
+      colors.append(auto, ...LOOK_COLORS.map((c) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.dataset.c = c; b.style.setProperty('--c', c); b.setAttribute('aria-label', c);
+        return b;
+      }));
+      const custom = document.createElement('label');
+      custom.className = 'custom';
+      custom.title = t('color.custom');
+      const pick = document.createElement('input');
+      pick.type = 'color';
+      pick.setAttribute('aria-label', t('color.custom'));
+      custom.append(pick);
+      colors.append(custom);
+      panel.append(sizeLabel, colors);
+      const syncLook = () => {
+        const l = looks()[orig] || {};
+        const pct = Math.round((l.scale || 1) * 100);
+        size.value = pct;
+        sizeOut.textContent = `${pct}%`;
+        colors.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.c === (l.color || ''))));
+        if (l.color) pick.value = l.color;
+        lookBtn.classList.toggle('edited', orig in looks());
+      };
+      const setLook = (patch) => {
+        const m = { ...looks() };
+        const cur = { ...(m[orig] || {}), ...patch };
+        if (!cur.scale || cur.scale === 1) delete cur.scale;
+        if (!cur.color) delete cur.color;
+        if (Object.keys(cur).length) m[orig] = cur; else delete m[orig];
+        if (Object.keys(m).length) state.looks[id] = m; else delete state.looks[id];
+        persist();
+        syncLook();
+        mark();
+        applyAll();
+        const [key, value] = 'scale' in patch ? ['text_size', cur.scale || 1] : ['text_color', cur.color || 'auto'];
+        trackSettled(`look:${key}:${id}:${list.indexOf(orig)}`, 'setting_changed', { key, value, style_id: id, field: list.indexOf(orig) });
+      };
+      lookBtn.addEventListener('click', () => {
+        panel.hidden = !panel.hidden;
+        lookBtn.setAttribute('aria-expanded', String(!panel.hidden));
+      });
+      size.addEventListener('input', () => setLook({ scale: Number(size.value) / 100 }));
+      colors.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setLook({ color: b.dataset.c }); });
+      pick.addEventListener('input', () => setLook({ color: pick.value }));
       const mark = () => {
         const edited = orig in map();
         input.classList.toggle('edited', edited);
-        undo.disabled = !edited;
+        undo.disabled = !edited && !(orig in looks());
         $('#texts-reset').disabled = !anyEdited();
       };
       const commit = (v) => {
@@ -534,9 +608,14 @@ function renderTexts() {
         style_id: id, field: list.indexOf(orig), orig: orig.slice(0, 40), action, len_from: orig.length, len_to: input.value.length,
       });
       input.addEventListener('change', () => report(input.value === orig ? 'restored' : input.value === '' ? 'cleared' : 'edited'));
-      undo.addEventListener('click', () => { input.value = orig; commit(orig); report('reset'); });
-      row.append(input, undo);
-      box.appendChild(row);
+      undo.addEventListener('click', () => {
+        if (orig in looks()) { const m = { ...looks() }; delete m[orig]; if (Object.keys(m).length) state.looks[id] = m; else delete state.looks[id]; syncLook(); }
+        input.value = orig; commit(orig); report('reset');
+      });
+      row.append(input, lookBtn, undo);
+      item.append(row, panel);
+      box.appendChild(item);
+      syncLook();
       mark();
     });
     if (!list.length) box.innerHTML = `<p class="hint">${t('text.none')}</p>`;
@@ -546,6 +625,7 @@ function renderTexts() {
 $('#texts-reset').addEventListener('click', () => {
   track('text_edited', { style_id: state.settings.template, action: 'reset_all' });
   delete state.texts[state.settings.template];
+  delete state.looks[state.settings.template];
   persist();
   textKey = '';
   applyAll();

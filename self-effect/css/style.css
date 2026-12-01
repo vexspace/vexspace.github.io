@@ -32,13 +32,15 @@ button { cursor: pointer; }
 .lang-menu button[aria-checked=true] { font-weight: 700; }
 .lang-menu button[aria-checked=true]::after { content: "✓"; color: var(--accent); }
 
-.layout { display: grid; grid-template-columns: 260px minmax(0, 1fr) 400px; grid-template-rows: minmax(0, 1fr) auto; height: calc(100vh - 60px); }
+.layout { display: grid; grid-template-columns: 300px minmax(0, 1fr) 400px; grid-template-rows: minmax(0, 1fr) auto; height: calc(100vh - 60px); }
 .panel { grid-column: 3; grid-row: 1; overflow-y: auto; border-left: 1px solid var(--line); background: var(--panel); padding: 8px 24px 40px; }
 .step { padding: 22px 0; border-bottom: 1px solid var(--line); }
 .step:last-child { border-bottom: 0; }
 .step h2 { margin: 0 0 14px; font-size: 15px; font-weight: 700; display: flex; align-items: baseline; gap: 10px; }
 .step h2 .no { font: italic 600 20px/1 var(--serif); color: var(--accent); }
 .step h2 em { font-style: normal; font-weight: 400; color: var(--muted); font-size: 12px; }
+.step h2 output { color: var(--ink); font-weight: 500; }
+.step > :last-child { margin-bottom: 0; }
 .hint { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
 
 .dropzone { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 26px 16px; border: 1.5px dashed #d4c7b6; border-radius: var(--radius); background: #faf6f0; cursor: pointer; text-align: center; color: var(--muted); transition: .15s; }
@@ -46,7 +48,7 @@ button { cursor: pointer; }
 .dropzone small { font-size: 12px; }
 .dropzone:hover, .dropzone.hover { border-color: var(--accent); background: #f6eee2; color: var(--accent); }
 
-.photo-panel { grid-column: 1; grid-row: 1; overflow-y: auto; padding: 22px 20px 28px; background: var(--panel); border-right: 1px solid var(--line); }
+.photo-panel { grid-column: 1; grid-row: 1; overflow-y: auto; padding: 0 20px 28px; background: var(--panel); border-right: 1px solid var(--line); }
 .photo-panel h2, .styles-head h2 { margin: 0 0 14px; font-size: 15px; font-weight: 700; display: flex; align-items: baseline; gap: 10px; white-space: nowrap; }
 .photo-panel h2 .no, .styles-head h2 .no { font: italic 600 20px/1 var(--serif); color: var(--accent); }
 .photo-panel .dropzone { padding: 36px 12px; }
@@ -66,15 +68,21 @@ button { cursor: pointer; }
 .slot-add small { font-weight: 400; font-size: 10px; color: var(--muted); line-height: 1.3; }
 .slot-add:hover { border-color: var(--accent); background: #f6eee2; }
 .photo-hint { margin: 12px 0 0; }
-.fade-check { margin-bottom: 16px; }
+.fade-check { margin-top: 12px; }
+.all-color { margin: 18px 0 0; }
 .music-field { margin: 16px 0 0; }
 .music-field .hint { margin-top: 4px; }
 .btn.small { height: 34px; padding: 0 12px; font-size: 12px; }
 .btn:disabled { opacity: .45; cursor: default; }
 
-.text-hint { margin: 0 0 10px; }
 .texts { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
-.text-row { display: grid; grid-template-columns: 1fr 38px; gap: 6px; }
+.text-row { display: grid; grid-template-columns: 1fr 38px 38px; gap: 6px; }
+.text-row .look-btn { font-weight: 700; font-size: 13px; }
+.text-row .look-btn.edited, .text-row .look-btn[aria-expanded=true] { border-color: var(--accent); background: #fdf8ef; }
+.text-look { display: flex; flex-direction: column; gap: 10px; margin: 6px 0 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #faf6f0; }
+.look-size { display: grid; grid-template-columns: auto 1fr 44px; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+.look-size output { color: var(--ink); font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
+.look-colors { flex-wrap: wrap; }
 .text-row input { height: 38px; min-width: 0; padding: 0 11px; border: 1px solid var(--line); border-radius: 10px; background: #fff; outline: none; transition: border-color .15s; }
 .text-row input:focus { border-color: var(--accent); }
 .text-row input.edited { border-color: var(--accent); background: #fdf8ef; }
@@ -96,11 +104,6 @@ button { cursor: pointer; }
 .field.inline select { background: #24211e; border-color: #38332e; color: #eee; }
 input[type=range] { accent-color: var(--accent); width: 100%; }
 
-.seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 14px; }
-.seg button { padding: 8px 4px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-weight: 500; display: flex; flex-direction: column; align-items: center; line-height: 1.25; }
-.seg button small { font-size: 10px; color: var(--muted); font-weight: 400; }
-.seg button[aria-pressed=true] { border-color: var(--ink); background: var(--ink); color: #fff; }
-.seg button[aria-pressed=true] small { color: #cfc6bd; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .chips button { padding: 5px 11px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-size: 12px; }
@@ -220,7 +223,7 @@ body.doc-page .topbar { background: #fff; }
   .toast { bottom: 84px; }
   .brand-sub { display: none; }
   .topbar { padding: 0 16px; }
-  .photo-panel { padding: 18px 16px 22px; }
+  .photo-panel { padding: 0 16px 6px; border-bottom: 1px solid var(--line); }
   .panel { padding: 4px 16px 28px; }
   .player { padding: 10px 16px; }
   .export-bar { padding-left: 16px; padding-right: 16px; }
@@ -231,13 +234,12 @@ body.doc-page .topbar { background: #fff; }
   .templates { scrollbar-width: none; }
   /* 16px보다 작으면 iOS Safari가 입력할 때 화면을 확대한다 */
   .text-row input, .field input:not([type=range]):not([type=color]), .field select { font-size: 16px; }
-  .text-row { grid-template-columns: 1fr 44px; }
+  .text-row { grid-template-columns: 1fr 44px 44px; }
   .text-row input { height: 44px; }
   .field input:not([type=range]):not([type=color]), .field select { height: 44px; }
   .lang-btn, .lang-link { height: 40px; }
   .chips button { padding: 8px 13px; font-size: 13px; }
   .btn.small { height: 40px; }
-  .seg button { min-height: 48px; justify-content: center; }
   .swatches { gap: 10px; flex-wrap: wrap; }
   .swatches button, .swatches .custom { width: 36px; height: 36px; }
   .swatches button.auto { border-radius: 18px; }

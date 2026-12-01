@@ -1,6 +1,6 @@
 // 무빙포스터 템플릿. 각 템플릿은 backdrop(사진 위 그라데이션/레터박스) + overlay(타이포 애니메이션)
 // env: { t, ft, W, H, u, f(포맷된 정보), color, L(가로형 여부), D(전체 길이), still }
-import { txt, rich, appear, clamp, easeOut, easeInOut, fillGrad, rnd, tx, note, FONTS as F } from './util.js';
+import { txt, rich, appear, clamp, easeOut, easeInOut, fillGrad, rnd, tx, note, FONTS as F, lookOf } from './util.js';
 
 const rise = (a, u, k = 2) => (1 - a) * u * k;
 
@@ -189,17 +189,18 @@ const magazine = {
     txt(ctx, f.dateDot ? `VOL. ${f.year}  ·  ${f.dateDot}` : '', W - pad, top, { family: F.eserif, size: u * 1.6, weight: 700, spacing: u * 0.5, color, alpha: a, align: 'right' });
 
     // 마스트헤드: 글자별로 순차 등장
+    const mLook = lookOf('WEDDING');
     const word = tx('WEDDING');
     note(word);
     ctx.save();
     ctx.font = `900 100px ${F.display}`;
     const w100 = ctx.measureText(word).width;
-    const ms = Math.min((W - pad * 2) / w100 * 100, L ? H * 0.26 : H * 0.17);
+    const ms = Math.min((W - pad * 2) / w100 * 100, L ? H * 0.26 : H * 0.17) * mLook.k; // 폭 맞춤 뒤에 사용자가 고른 크기를 곱한다
     const mBase = top + u * 1.5 + ms * 0.74;
     ctx.font = `900 ${ms}px ${F.display}`;
     const total = ctx.measureText(word).width;
     ctx.textAlign = 'left';
-    ctx.fillStyle = color;
+    ctx.fillStyle = mLook.color || color;
     ctx.shadowColor = 'rgba(0,0,0,0.25)';
     ctx.shadowBlur = u;
     for (let i = 0; i < word.length; i++) {

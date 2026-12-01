@@ -39,11 +39,19 @@ export function note(s) { for (const c of String(s)) seenChars.add(c); }
 // ── 글자 바꿔 쓰기 ──
 // 모든 글자는 tx()를 거쳐 그려진다. 그리는 동안 원래 글자를 기록(log)하고, 사용자가 고친 글자(map: 원래 글자 → 새 글자)로 바꿔 준다.
 // 스타일 코드는 원래 글자만 알면 된다. 렌더러가 withTexts()로 감싸 한 번의 렌더 안에서만 적용한다.
-let textMap = null, textLog = null, textQuiet = 0;
-export function withTexts(map, log, fn) {
-  const pm = textMap, pl = textLog;
-  textMap = map || null; textLog = log || null;
-  try { return fn(); } finally { textMap = pm; textLog = pl; }
+let textMap = null, textLog = null, textQuiet = 0, textLook = null;
+export function withTexts(map, log, fn, look) {
+  const pm = textMap, pl = textLog, pk = textLook;
+  textMap = map || null; textLog = log || null; textLook = look || null;
+  try { return fn(); } finally { textMap = pm; textLog = pl; textLook = pk; }
+}
+// ── 글자별 크기·색 ──
+// 사용자가 문구마다 고른 모양(look: 원래 글자 → { scale, color }). 글자를 그리는 공통 함수가 tx()로 바꾸기 전의 원래 글자로 찾아 쓴다.
+const NO_LOOK = { k: 1, color: undefined };
+export function lookOf(s) {
+  const v = textLook && typeof s === 'string' && !textQuiet ? textLook[s] : null;
+  if (!v) return NO_LOOK;
+  return { k: Number(v.scale) > 0 ? Number(v.scale) : 1, color: v.color || undefined };
 }
 /** 달력 숫자처럼 편집 대상이 아닌 글자를 그릴 때 감싼다 */
 export function quiet(fn) { textQuiet++; try { return fn(); } finally { textQuiet--; } }
@@ -71,13 +79,15 @@ export function setSpacing(ctx, px) { if (HAS_SPACING) ctx.letterSpacing = `${px
  * 텍스트 1줄. 옵션: family,size,weight,style,color,align,spacing,alpha,shadow,maxW,baseline,reveal(0~1 타자효과)
  */
 export function txt(ctx, s, x, y, o = {}) {
+  const look = lookOf(s);
   s = tx(s);
   if (!s) return;
   const {
-    family = FONTS.ksans, size = 16, weight = 400, style = 'normal', color = '#fff',
+    family = FONTS.ksans, size = 16, weight = 400, style = 'normal',
     align = 'center', spacing = 0, alpha = 1, shadow = 0, shadowColor = 'rgba(0,0,0,0.35)',
     maxW, baseline = 'alphabetic', reveal,
   } = o;
+  const color = look.color || o.color || '#fff';
   note(s);
   ctx.save();
   let sz = size, sp = spacing;
@@ -86,12 +96,12 @@ export function txt(ctx, s, x, y, o = {}) {
   setSpacing(ctx, sp);
   if (maxW) {
     const w = ctx.measureText(s).width;
-    if (w > maxW) {
-      const k = maxW / w; sz *= k; sp *= k;
-      setFont(ctx, style, weight, sz, family);
-      setSpacing(ctx, sp);
-    }
+    if (w > maxW) { const k = maxW / w; sz *= k; sp *= k; }
   }
+  // 사용자가 고른 크기는 폭 맞춤(maxW) 뒤에 곱한다. 먼저 곱하면 폭 맞춤이 다시 줄여서 키워도 그대로인 것처럼 보인다
+  sz *= look.k; sp *= look.k;
+  setFont(ctx, style, weight, sz, family);
+  setSpacing(ctx, sp);
   ctx.globalAlpha *= alpha;
   ctx.fillStyle = color;
   ctx.textBaseline = baseline;
@@ -124,19 +134,26 @@ export function heart(ctx, cx, cy, s) {
 /** 여러 폰트가 섞인 한 줄. part: {text,family,size,weight,style,spacing,color} 또는 {heart,size,gap,color} */
 export function rich(ctx, parts, x, y, o = {}) {
   const { align = 'center', color = '#fff', alpha = 1, shadow = 0, shadowColor = 'rgba(0,0,0,0.35)', maxW } = o;
-  parts = parts.filter((p) => p.heart || p.text).map((p) => (p.text ? { ...p, text: tx(p.text) } : p)).filter((p) => p.heart || p.text);
+  parts = parts.filter((p) => p.heart || p.text).map((p) => {
+    if (!p.text) return p;
+    const look = lookOf(p.text);
+    return { ...p, text: tx(p.text), lk: look.k, color: look.color || p.color };
+  }).filter((p) => p.heart || p.text);
   parts.forEach((p) => p.text && note(p.text));
   ctx.save();
-  const measure = (k) => parts.map((p) => {
+  // 폭 맞춤(maxW)은 원래 크기로 계산하고, 사용자가 고른 크기(lk)는 그 뒤에 곱한다
+  const measure = (k, useLook) => parts.map((p) => {
     if (p.heart) return (p.gap * 2 + p.heart) * k;
-    setFont(ctx, p.style, p.weight, p.size * k, p.family);
-    setSpacing(ctx, (p.spacing || 0) * k);
+    const pk = k * (useLook ? p.lk : 1);
+    setFont(ctx, p.style, p.weight, p.size * pk, p.family);
+    setSpacing(ctx, (p.spacing || 0) * pk);
     return ctx.measureText(p.text).width;
   });
   let k = 1;
-  let ws = measure(1);
-  let total = ws.reduce((a, b) => a + b, 0);
-  if (maxW && total > maxW) { k = maxW / total; ws = measure(k); total = ws.reduce((a, b) => a + b, 0); }
+  const base = measure(1, false).reduce((a, b) => a + b, 0);
+  if (maxW && base > maxW) k = maxW / base;
+  const ws = measure(k, true);
+  const total = ws.reduce((a, b) => a + b, 0);
   if (alpha <= 0.002) { ctx.restore(); return; }
   let cx = align === 'center' ? x - total / 2 : align === 'right' ? x - total : x;
   ctx.globalAlpha *= alpha;
@@ -148,8 +165,8 @@ export function rich(ctx, parts, x, y, o = {}) {
     if (p.heart) {
       heart(ctx, cx + ws[i] / 2, y - p.size * k * 0.36 + p.heart * k * 0.3, p.heart * k);
     } else {
-      setFont(ctx, p.style, p.weight, p.size * k, p.family);
-      setSpacing(ctx, (p.spacing || 0) * k);
+      setFont(ctx, p.style, p.weight, p.size * k * p.lk, p.family);
+      setSpacing(ctx, (p.spacing || 0) * k * p.lk);
       ctx.fillText(p.text, cx, y);
     }
     cx += ws[i];
