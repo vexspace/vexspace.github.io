@@ -5,6 +5,7 @@ import { exportVideo, AudioBus } from './exporter.js';
 import { api } from './config.js';
 import { track, trackSettled, trackError, newId } from './track.js';
 import { LANGS, t, getLang, setLang, detectLang, applyDom, tplName, tplDesc } from './i18n.js';
+import { initInquiry, syncInquiryLang } from './inquiry.js';
 
 const $ = (s) => document.querySelector(s);
 const RATIOS = { '16:9': [1920, 1080], '9:16': [1080, 1920], '4:5': [1080, 1350], '1:1': [1080, 1080] };
@@ -12,7 +13,7 @@ const STORE_KEY = 'self-effect:v1';
 const LOOK_COLORS = ['#ffffff', '#f8f1e4', '#ead6a6', '#ffd9e1', '#1f1c1a']; // 글자별 색 견본(전체 글자 색과 같은 목록)
 const OLD_STORE_KEY = 'moving-poster:v2'; // 이름을 바꾸기 전의 키. 남아 있으면 한 번 옮겨 온 뒤 지운다.
 // 영상 만들기 전 확인(만 14세 이상 + 개인정보 처리방침 동의)의 버전. 처리방침이 중요하게 바뀌면 올려서 다시 동의받는다.
-const CONSENT_VERSION = '1';
+const CONSENT_VERSION = '2';
 // 모든 스타일의 기본 글자(언어별). 사용자는 스타일별 글자 칸에서 직접 고친다(예식 정보 입력란 없음).
 const DEFAULT_INFO = {
   ko: { groom: '김민준', bride: '이서연', groomEn: '', brideEn: '', date: '2027-05-22', time: '13:00', venue: '그랜드 웨딩홀 5층 루체홀', message: '저희 결혼합니다' },
@@ -818,11 +819,15 @@ document.addEventListener('visibilitychange', () => {
 
 // ── 언어 ──
 // 화면 글자(data-i18n)와 스크립트가 만든 글자를 지금 언어로 다시 채운다
+// 문의하기: 고른 스타일·화면 비율·언어를 함께 보낸다(무엇을 하다 생긴 문제인지 알 수 있게)
+initInquiry({ toast, getContext: () => `${state.settings.template} · ${state.ratio} · ${state.settings.sceneDuration}s · ${state.lang}` });
+
 function syncLangUI() {
   applyDom();
   $('#lang-current').textContent = LANGS.find((l) => l.id === state.lang).label;
   if (audio.src) $('#music-name').textContent = musicName;
   syncLangUI.outs?.();
+  syncInquiryLang();
   refreshQuota();
 }
 function changeLang(id) {

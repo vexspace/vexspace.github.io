@@ -18,6 +18,7 @@
       <span class="brand-sub" data-i18n="brand.sub">사진 한 장으로 직접 만드는 무빙포스터</span>
     </div>
     <div class="topbar-tools">
+      <button type="button" class="lang-btn" id="inquiry-btn" data-inquiry="topbar" aria-label="문의" data-i18n-attr="aria-label:inq.title;title:inq.title"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" d="M4 5h16v11H9l-5 4z"/></svg><span data-i18n="inq.open">문의</span></button>
       <div class="lang">
         <button type="button" class="lang-btn" id="lang-btn" aria-haspopup="menu" aria-expanded="false" data-i18n-attr="aria-label:lang.label;title:lang.label"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 3.9 5.7 3.9 9s-1.3 6.3-3.9 9c-2.6-2.7-3.9-5.7-3.9-9S9.400 5.700 12 3z"/></g></svg><span id="lang-current">한국어</span></button>
         <div class="lang-menu" id="lang-menu" role="menu" hidden></div>
@@ -153,7 +154,7 @@
   <footer class="footer">
     <a href="terms.html" data-i18n="footer.terms" data-i18n-attr="href:link.terms">이용약관</a>
     <a href="privacy.html" data-i18n-attr="href:link.privacy"><b data-i18n="footer.privacy">개인정보 처리방침</b></a>
-    <a href="mailto:vexspace.io@gmail.com" data-i18n="footer.contact">문의</a>
+    <a href="mailto:vexspace.io@gmail.com" data-inquiry="footer" data-i18n="footer.contact">문의</a>
     <span>© 2026 vexspace</span>
   </footer>
 
@@ -183,6 +184,47 @@
       <div class="modal-actions">
         <button class="btn ghost" id="consent-cancel" data-i18n="modal.cancel">취소</button>
         <button class="btn primary" id="consent-ok" disabled data-i18n="consent.ok">동의하고 영상 만들기</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal" id="inquiry" hidden>
+    <div class="modal-card inq-card" role="dialog" aria-modal="true" aria-labelledby="inq-title">
+      <h3 id="inq-title" data-i18n="inq.title">문의하기</h3>
+      <p class="modal-desc" data-i18n="inq.desc">불편한 점이나 바라는 기능을 알려 주세요.</p>
+      <div class="inq-type" id="inq-type" role="radiogroup" aria-label="문의 유형" data-i18n-attr="aria-label:inq.type">
+        <button type="button" data-v="feedback" data-i18n="inq.type.feedback">문제 제보</button>
+        <button type="button" data-v="request" data-i18n="inq.type.request">기능 요청</button>
+      </div>
+      <label class="field" id="inq-screen-field"><span data-i18n="inq.screen">어디에서 생긴 문제인가요? (선택)</span>
+        <select id="inq-screen">
+          <option value="" data-i18n="inq.screen.none">선택 안 함</option>
+          <option value="photo" data-i18n="inq.screen.photo">사진</option>
+          <option value="settings" data-i18n="inq.screen.settings">화면 비율 · 영상 길이 · 색감</option>
+          <option value="style" data-i18n="inq.screen.style">스타일</option>
+          <option value="text" data-i18n="inq.screen.text">글자</option>
+          <option value="music" data-i18n="inq.screen.music">배경 음악</option>
+          <option value="export" data-i18n="inq.screen.export">영상 만들기 · 저장</option>
+          <option value="other" data-i18n="inq.screen.other">기타</option>
+        </select>
+      </label>
+      <label class="field"><span id="inq-content-label">어떤 문제가 있었나요? (필수)</span>
+        <textarea id="inq-content" rows="4" maxlength="2000"></textarea>
+      </label>
+      <label class="field"><span id="inq-detail-label">어떻게 하면 다시 생기나요? (선택)</span>
+        <textarea id="inq-detail" rows="3" maxlength="2000"></textarea>
+      </label>
+      <div class="field"><span><span data-i18n="inq.photos">사진 첨부 (선택)</span> <output id="inq-photo-count"></output></span>
+        <input type="file" id="inq-file" accept="image/*" multiple hidden />
+        <div class="inq-photos" id="inq-photos"></div>
+      </div>
+      <label class="field"><span data-i18n="inq.email">답장 받을 이메일 (선택)</span>
+        <input type="email" id="inq-email" maxlength="254" autocomplete="email" placeholder="name@example.com" />
+      </label>
+      <label class="check inq-ai"><input type="checkbox" id="inq-ai" /> <span data-i18n-html="inq.ai"><em>[선택]</em> AI 도구(Anthropic Claude)를 활용한 문의 검토·답변 작성에 동의합니다. 동의하지 않아도 문의할 수 있어요.</span></label>
+      <p class="hint inq-note"><span data-i18n-html="inq.privacy">보낸 내용은 <a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a>에 따라 처리돼요. 고른 스타일·화면 비율과 브라우저 종류가 함께 전달됩니다.</span> <span id="inq-quota" hidden></span></p>
+      <div class="modal-actions">
+        <button class="btn ghost" id="inq-cancel" data-i18n="modal.cancel">취소</button>
+        <button class="btn primary" id="inq-send" disabled data-i18n="inq.send">보내기</button>
       </div>
     </div>
   </div>

@@ -178,6 +178,22 @@ body.exporting .panel, body.exporting .photo-panel, body.exporting .styles, body
 .consent-list .check em { font-style: normal; color: var(--accent); margin-right: 2px; }
 .consent-list .check a { color: var(--accent); }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.inq-card { max-height: calc(100dvh - 32px); overflow-y: auto; }
+.inq-card .field textarea { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; outline: none; resize: vertical; font: inherit; color: inherit; transition: border-color .15s; }
+.inq-card .field textarea:focus { border-color: var(--accent); }
+.inq-type { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 14px; }
+.inq-type button { height: 40px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-weight: 500; }
+.inq-type button[aria-pressed=true] { border-color: var(--ink); background: var(--ink); color: #fff; }
+.inq-photos { display: flex; flex-wrap: wrap; gap: 8px; }
+.inq-photo, .inq-photo-add { position: relative; width: 64px; height: 64px; border-radius: 10px; overflow: hidden; }
+.inq-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.inq-photo button { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: rgba(20,17,15,.7); color: #fff; line-height: 1; }
+.inq-photo-add { border: 1.5px dashed #d4c7b6; background: #faf6f0; color: var(--accent); font-size: 22px; }
+.inq-ai { align-items: flex-start; margin-top: 4px; line-height: 1.45; }
+.inq-ai input { flex: none; margin-top: 2px; }
+.inq-ai em { font-style: normal; color: var(--accent); }
+.inq-note { margin: 12px 0 0; }
+.inq-note a { color: var(--accent); }
 
 .toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px); opacity: 0; background: #2a2521; color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 13px; transition: .25s; pointer-events: none; z-index: 20; max-width: calc(100vw - 32px); }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
@@ -233,7 +249,9 @@ body.doc-page .topbar { background: #fff; }
   .slide-btn { display: none; }
   .templates { scrollbar-width: none; }
   /* 16px보다 작으면 iOS Safari가 입력할 때 화면을 확대한다 */
-  .text-row input, .field input:not([type=range]):not([type=color]), .field select { font-size: 16px; }
+  .text-row input, .field input:not([type=range]):not([type=color]), .field select, .inq-card .field textarea { font-size: 16px; }
+  .lang-btn span[data-i18n='inq.open'] { display: none; }
+  .inq-photo button { width: 26px; height: 26px; }
   .text-row { grid-template-columns: 1fr 44px 44px; }
   .text-row input { height: 44px; }
   .field input:not([type=range]):not([type=color]), .field select { height: 44px; }
