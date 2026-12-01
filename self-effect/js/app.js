@@ -79,9 +79,14 @@ function sizePreview() {
   if (state.exporting) return;
   const wrap = $('#canvas-wrap');
   const [W, H] = RATIOS[state.ratio];
-  const availW = wrap.clientWidth - 32, availH = wrap.clientHeight - 32;
+  // 좁은 화면(세로로 쌓는 배치)에서는 칸 높이가 정해져 있지 않으므로, 폭에 맞춘 뒤 칸 높이를 캔버스에 맞춘다.
+  // 미리보기가 맨 위에 붙어 따라다니므로 높이는 화면의 36%까지만 쓴다
+  const narrow = window.matchMedia('(max-width: 900px)').matches;
+  const availW = wrap.clientWidth - 32;
+  const availH = narrow ? Math.round(window.innerHeight * 0.36) - 32 : wrap.clientHeight - 32;
   const scale = Math.min(availW / W, availH / H);
   const cssW = Math.max(80, W * scale), cssH = Math.max(80, H * scale);
+  wrap.style.height = narrow ? `${Math.round(cssH) + 32}px` : '';
   canvas.style.width = `${cssW}px`;
   canvas.style.height = `${cssH}px`;
   const dpr = Math.min(2, window.devicePixelRatio || 1);
