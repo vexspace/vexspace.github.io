@@ -14,9 +14,9 @@ const RATIOS = { '16:9': [1920, 1080], '9:16': [1080, 1920], '4:5': [1080, 1350]
 const STORE_KEY = 'self-effect:v1';
 const LOOK_COLORS = ['#ffffff', '#f8f1e4', '#ead6a6', '#ffd9e1', '#1f1c1a']; // 글자별 색 견본(전체 글자 색과 같은 목록)
 const OLD_STORE_KEY = 'moving-poster:v2'; // 이름을 바꾸기 전의 키. 남아 있으면 한 번 옮겨 온 뒤 지운다.
-// 영상 만들기 전 확인(만 14세 이상 + 개인정보 처리방침 동의)의 버전. 처리방침이 중요하게 바뀌면 올려서 다시 동의받는다.
-const CONSENT_VERSION = '2';
-// 모든 스타일의 기본 글자(언어별). 사용자는 스타일별 글자 칸에서 직접 고친다(예식 정보 입력란 없음).
+// 영상 만들기 전 확인(만 14세 이상 + 이용약관 + 개인정보 처리방침 동의)의 버전. 약관이나 처리방침이 중요하게 바뀌면 올려서 다시 동의받는다.
+const CONSENT_VERSION = '3';
+// 모든 스타일의 기본 글자(언어별). 사용자는 스타일별 글자 칸에서 직접 고친다(정보 입력란 없음).
 const DEFAULT_INFO = {
   ko: { groom: '김민준', bride: '이서연', groomEn: '', brideEn: '', date: '2027-05-22', time: '13:00', venue: '그랜드 웨딩홀 5층 루체홀', message: '저희 결혼합니다' },
   en: { groom: 'James', bride: 'Emily', groomEn: 'James', brideEn: 'Emily', date: '2027-05-22', time: '13:00', venue: 'Grand Hall, 5th Floor', message: "We're getting married" },
@@ -759,7 +759,7 @@ async function refreshQuota() {
 // 영상 만들기 전 확인. 동의한 버전을 브라우저에 기억해 두고, 같은 버전이면 다시 묻지 않는다.
 function askConsent() {
   if (state.consent === CONSENT_VERSION) return Promise.resolve(true);
-  const all = $('#consent-all'), items = [$('#consent-age'), $('#consent-privacy')], ok = $('#consent-ok');
+  const all = $('#consent-all'), items = [$('#consent-age'), $('#consent-terms'), $('#consent-privacy')], ok = $('#consent-ok');
   const sync = () => { all.checked = items.every((i) => i.checked); ok.disabled = !all.checked; };
   [all, ...items].forEach((i) => { i.checked = false; });
   sync();

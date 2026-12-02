@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>SelfEffect — 사진 한 장으로 직접 만드는 무빙포스터</title>
-  <meta name="description" data-i18n-attr="content:page.desc" content="사진 한 장만 올리면 무빙포스터 영상을 직접 만들 수 있어요. 웨딩 식전영상에 바로 쓸 수 있습니다." />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💍</text></svg>" />
+  <meta name="description" data-i18n-attr="content:page.desc" content="사진 한 장만 올리면 무빙포스터 영상을 직접 만들 수 있어요." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎞️</text></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Playfair+Display:ital,wght@0,400;0,900;1,400&family=Great+Vibes&family=Italiana&family=Cinzel:wght@400;600&family=Bodoni+Moda:ital,wght@0,400;0,500;1,400;1,500&family=Pinyon+Script&family=Mrs+Saint+Delafield&family=Montserrat:wght@300;400;500;600;700&family=Bebas+Neue&family=Oswald:wght@300;400&family=Poiret+One&family=Limelight&family=Fraunces:ital,wght@0,300;1,300&family=Special+Elite&family=VT323&family=Caveat:wght@400;600&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=UnifrakturCook:wght@700&family=Space+Mono:wght@400;700&family=Tenor+Sans&family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@200;300;400;500;700&family=Noto+Serif+KR:wght@400;600&family=Nanum+Pen+Script&family=Song+Myung&family=Gaegu:wght@400;700&family=Nanum+Myeongjo:wght@400;700&display=swap" />
@@ -14,7 +14,7 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="brand-mark">SelfEffect</span>
+      <span class="brand-mark">SelfEffect</span><span class="beta">Beta</span>
       <span class="brand-sub" data-i18n="brand.sub">사진 한 장으로 직접 만드는 무빙포스터</span>
     </div>
     <div class="topbar-tools">
@@ -33,7 +33,7 @@
         <input type="file" id="file-input" accept="image/*" multiple hidden />
         <label class="dropzone" id="dropzone" for="file-input">
           <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" d="M4 16l4.5-4.5 3 3L16 10l4 4M4 5h16v14H4zM8.5 9a1 1 0 100-.01"/></svg>
-          <strong data-i18n="drop.title">웨딩 사진을 끌어다 놓거나 눌러서 고르세요</strong>
+          <strong data-i18n="drop.title">사진을 끌어다 놓거나 눌러서 고르세요</strong>
           <small data-i18n="drop.sub">JPG / PNG / WEBP</small>
         </label>
         <div class="photo-slots" id="photo-slots" hidden></div>
@@ -44,7 +44,7 @@
         <h2><span class="no">02</span><span data-i18n="ratio">화면 비율</span></h2>
         <div class="field">
           <select id="ratio" aria-label="화면 비율" data-i18n-attr="aria-label:ratio">
-            <option value="16:9" data-i18n="ratio.screen">16:9 · 식장 스크린</option>
+            <option value="16:9" data-i18n="ratio.screen">16:9 · 가로 화면</option>
             <option value="9:16" data-i18n="ratio.mobile">9:16 · 모바일</option>
             <option value="4:5" data-i18n="ratio.feed">4:5 · 피드</option>
             <option value="1:1" data-i18n="ratio.square">1:1 · 정사각형</option>
@@ -152,6 +152,7 @@
   </main>
 
   <footer class="footer">
+    <p class="footer-note" data-i18n="footer.beta">현재 무료로 제공되는 베타 서비스로, 향후 운영 정책에 따라 이용 조건이 변경되거나 서비스가 종료될 수 있습니다.</p>
     <a href="terms.html" data-i18n="footer.terms" data-i18n-attr="href:link.terms">이용약관</a>
     <a href="privacy.html" data-i18n-attr="href:link.privacy"><b data-i18n="footer.privacy">개인정보 처리방침</b></a>
     <a href="mailto:vexspace.io@gmail.com" data-inquiry="footer" data-i18n="footer.contact">문의</a>
@@ -179,6 +180,7 @@
       <div class="consent-list">
         <label class="check all"><input type="checkbox" id="consent-all" /> <span data-i18n="consent.all">전체 동의</span></label>
         <label class="check"><input type="checkbox" id="consent-age" /> <span data-i18n-html="consent.age"><em>[필수]</em> 만 14세 이상입니다</span></label>
+        <label class="check"><input type="checkbox" id="consent-terms" /> <span data-i18n-html="consent.terms"><em>[필수]</em> <a href="terms.html" target="_blank" rel="noopener">이용약관</a>에 동의합니다</span></label>
         <label class="check"><input type="checkbox" id="consent-privacy" /> <span data-i18n-html="consent.privacy"><em>[필수]</em> <a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a>에 동의합니다</span></label>
       </div>
       <div class="modal-actions">
