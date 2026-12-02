@@ -5,7 +5,6 @@ import { exportVideo, AudioBus } from './exporter.js';
 import { api } from './config.js';
 import { track, trackSettled, trackError, newId } from './track.js';
 import { LANGS, t, getLang, setLang, detectLang, applyDom, tplName, tplDesc } from './i18n.js';
-import { initInquiry, syncInquiryLang } from './inquiry.js';
 import { cropKey, getCrop } from './crop.js';
 import { initCropDialog, openCrop, closeCrop } from './crop-dialog.js';
 
@@ -848,16 +847,12 @@ document.addEventListener('visibilitychange', () => {
 
 // ── 언어 ──
 // 화면 글자(data-i18n)와 스크립트가 만든 글자를 지금 언어로 다시 채운다
-// 문의하기: 고른 스타일·화면 비율·언어를 함께 보낸다(무엇을 하다 생긴 문제인지 알 수 있게)
 initCropDialog();
-initInquiry({ toast, getContext: () => `${state.settings.template} · ${state.ratio} · ${state.settings.sceneDuration}s · ${state.lang}` });
-
 function syncLangUI() {
   applyDom();
   $('#lang-current').textContent = LANGS.find((l) => l.id === state.lang).label;
   if (audio.src) $('#music-name').textContent = musicName;
   syncLangUI.outs?.();
-  syncInquiryLang();
   refreshQuota();
 }
 function changeLang(id) {
