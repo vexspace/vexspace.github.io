@@ -100,6 +100,8 @@ const DICT = {
     'footer.beta': '현재 무료로 제공되는 베타 서비스로, 향후 운영 정책에 따라 이용 조건이 변경되거나 서비스가 종료될 수 있습니다.',
     'link.terms': 'terms.html',
     'link.privacy': 'privacy.html',
+    // 문의 메일: 받는 주소의 +selfeffect 와 제목의 [SelfEffect] 로 Gmail 필터가 라벨(SelfEffect-문의)을 붙인다
+    'link.contact': 'mailto:vexspace.io+selfeffect@gmail.com?subject=%5BSelfEffect%5D%20%EB%AC%B8%EC%9D%98',
 
     'modal.making.title': '영상을 만드는 중이에요',
     'modal.making.desc': '실제 재생 속도로 녹화돼요. 완료될 때까지 이 탭을 닫거나 다른 탭으로 이동하지 마세요.',
@@ -234,6 +236,7 @@ const DICT = {
     'footer.beta': 'This is a beta service currently provided free of charge. Its terms of use may change, or the service may be discontinued, depending on future operating policy.',
     'link.terms': 'terms-en.html',
     'link.privacy': 'privacy-en.html',
+    'link.contact': 'mailto:vexspace.io+selfeffect@gmail.com?subject=%5BSelfEffect%5D%20Inquiry',
 
     'modal.making.title': 'Making your video',
     'modal.making.desc': 'It records in real time. Please keep this tab open and in front until it finishes.',
