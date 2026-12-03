@@ -85,9 +85,12 @@ function sizePreview() {
   const [W, H] = RATIOS[state.ratio];
   // 좁은 화면(세로로 쌓는 배치)에서는 칸 높이가 정해져 있지 않으므로, 폭에 맞춘 뒤 칸 높이를 캔버스에 맞춘다.
   // 미리보기가 맨 위에 붙어 따라다니므로 높이는 화면의 36%까지만 쓴다
-  const narrow = window.matchMedia('(max-width: 900px)').matches;
-  const availW = wrap.clientWidth - 32;
-  const availH = narrow ? Math.round(window.innerHeight * 0.36) - 32 : wrap.clientHeight - 32;
+  // 전체 화면에서는 칸 높이가 정해져 있으므로 넓은 화면과 같은 방식으로 맞춘다
+  const fs = document.body.classList.contains('fs');
+  const narrow = !fs && window.matchMedia('(max-width: 900px)').matches;
+  const pad = fs ? 0 : 32; // 전체 화면에서는 여백 없이 채운다
+  const availW = wrap.clientWidth - pad;
+  const availH = narrow ? Math.round(window.innerHeight * 0.36) - 32 : wrap.clientHeight - pad;
   const scale = Math.min(availW / W, availH / H);
   const cssW = Math.max(80, W * scale), cssH = Math.max(80, H * scale);
   wrap.style.height = narrow ? `${Math.round(cssH) + 32}px` : '';
@@ -185,7 +188,9 @@ function pause() {
 }
 function updateTimeUI() {
   const D = renderer.duration;
-  $('#scrub').value = String(Math.round((state.t / D) * 1000));
+  const scrub = $('#scrub');
+  scrub.value = String(Math.round((state.t / D) * 1000));
+  scrub.style.setProperty('--p', `${(state.t / D) * 100}%`);
   $('#timecode').textContent = `${fmtTime(state.t)} / ${fmtTime(D)}`;
 }
 
@@ -196,12 +201,82 @@ $('#scrub').addEventListener('input', (e) => {
   draw();
   updateTimeUI();
 });
+// ── 음량: 미리보기와 저장되는 영상에 똑같이 적용된다(AudioBus의 vol) ──
+function syncVolumeUI() {
+  const s = state.settings;
+  const v = s.muted ? 0 : s.volume;
+  bus.setVolume(v);
+  const slider = $('#volume'), mute = $('#mute');
+  slider.value = String(Math.round(v * 100));
+  slider.style.setProperty('--p', `${v * 100}%`);
+  mute.dataset.level = v === 0 ? 'off' : v < 0.5 ? 'low' : 'high';
+  const label = t(v === 0 ? 'unmute' : 'mute');
+  mute.title = label;
+  mute.setAttribute('aria-label', label);
+  // 음악이 없으면 조절해도 들리는 것이 없다 — 흐리게 보이고 이유를 알려 준다
+  $('#vol').classList.toggle('no-music', !audio.src);
+  slider.title = audio.src ? t('volume') : t('vol.noMusic');
+}
+function setVolume(patch) {
+  Object.assign(state.settings, patch);
+  persist();
+  syncVolumeUI();
+  trackSettled('set:volume', 'setting_changed', { key: 'volume', value: state.settings.muted ? 0 : state.settings.volume });
+}
+$('#volume').addEventListener('input', (e) => {
+  const v = Number(e.target.value) / 100;
+  setVolume(v > 0 ? { volume: v, muted: false } : { muted: true });
+});
+const toggleMute = () => setVolume(state.settings.muted || state.settings.volume === 0 ? { muted: false, volume: state.settings.volume || 1 } : { muted: true });
+$('#mute').addEventListener('click', toggleMute);
+
+// ── 전체 화면: 미리보기와 재생 줄만 화면을 채운다 ──
+// 전체 화면 API가 없으면(아이폰 Safari) body.fs 스타일만으로 창을 가득 채운다.
+const stageEl = $('.stage');
+const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement;
+function syncFullscreenUI() {
+  const on = document.body.classList.contains('fs');
+  const label = t(on ? 'fullscreen.exit' : 'fullscreen');
+  $('#fullscreen').title = label;
+  $('#fullscreen').setAttribute('aria-label', label);
+}
+function setFullscreen(on) {
+  document.body.classList.toggle('fs', on);
+  syncFullscreenUI();
+  sizePreview();
+}
+async function toggleFullscreen() {
+  if (state.exporting) return;
+  if (document.body.classList.contains('fs')) {
+    if (fsElement()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document).catch(() => {});
+    setFullscreen(false);
+    return;
+  }
+  setFullscreen(true);
+  track('setting_changed', { key: 'fullscreen', value: true });
+  const request = stageEl.requestFullscreen || stageEl.webkitRequestFullscreen;
+  if (request) { try { await request.call(stageEl); } catch { /* 거절되면 body.fs 모습 그대로 쓴다 */ } }
+}
+$('#fullscreen').addEventListener('click', toggleFullscreen);
+['fullscreenchange', 'webkitfullscreenchange'].forEach((ev) => document.addEventListener(ev, () => {
+  // Esc 등으로 브라우저가 전체 화면을 끝낸 경우
+  if (!fsElement() && document.body.classList.contains('fs')) setFullscreen(false);
+}));
+
 document.addEventListener('keydown', (e) => {
-  // 창(사진 맞추기 등)이 열려 있을 때는 그 뒤에서 재생을 시작하지 않는다
-  if (e.code === 'Space' && !document.querySelector('.modal:not([hidden])') && !['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(document.activeElement.tagName)) {
+  // 창(사진 맞추기 등)이 열려 있거나 글자를 입력하는 중에는 단축키를 쓰지 않는다
+  if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector('.modal:not([hidden])')) return;
+  const tag = document.activeElement.tagName;
+  if (e.code === 'Space' && !['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(tag)) {
     e.preventDefault();
     state.playing ? pause() : play();
+    return;
   }
+  const typing = tag === 'TEXTAREA' || tag === 'SELECT' || (tag === 'INPUT' && !['range', 'checkbox'].includes(document.activeElement.type));
+  if (typing) return;
+  if (e.code === 'KeyF') { e.preventDefault(); toggleFullscreen(); }
+  else if (e.code === 'KeyM') { e.preventDefault(); toggleMute(); }
+  else if (e.key === 'Escape' && document.body.classList.contains('fs') && !fsElement()) setFullscreen(false);
 });
 
 // ── 사진 ──
@@ -671,6 +746,7 @@ $('#music-input').addEventListener('change', (e) => {
   track('setting_changed', { key: 'music', value: true });
   $('#music-name').textContent = file.name;
   $('#music-clear').hidden = false;
+  syncVolumeUI();
   if (state.playing) { pause(); play(); }
 });
 $('#music-clear').addEventListener('click', () => {
@@ -682,6 +758,7 @@ $('#music-clear').addEventListener('click', () => {
   musicUrl = null;
   $('#music-name').textContent = t('music.none');
   $('#music-clear').hidden = true;
+  syncVolumeUI();
 });
 
 // ── 내보내기 ──
@@ -853,6 +930,8 @@ function syncLangUI() {
   $('#lang-current').textContent = LANGS.find((l) => l.id === state.lang).label;
   if (audio.src) $('#music-name').textContent = musicName;
   syncLangUI.outs?.();
+  syncVolumeUI();
+  syncFullscreenUI();
   refreshQuota();
 }
 function changeLang(id) {
@@ -910,4 +989,4 @@ async function init() {
 init();
 
 // 테스트/자동화용 훅
-window.__poster = { state, renderer, addFiles, applyAll };
+window.__poster = { state, renderer, addFiles, applyAll, bus };

@@ -159,13 +159,41 @@ input[type=range] { accent-color: var(--accent); width: 100%; }
 .canvas-wrap { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; }
 .canvas-wrap canvas { display: block; border-radius: 6px; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
 
-.player { display: flex; align-items: center; gap: 14px; padding: 10px 24px; color: #ddd; }
-.play { width: 40px; height: 40px; border-radius: 50%; border: 0; background: #fff; display: grid; place-items: center; flex: none; }
-.play svg { width: 18px; height: 18px; fill: #171513; }
+/* 재생 줄: 위에 얇은 진행 막대, 아래 왼쪽에 재생·음량·시간, 오른쪽에 전체 화면 */
+.player { display: flex; flex-direction: column; gap: 2px; padding: 6px 16px 8px; color: #eee; }
+.player-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.player-row .spacer { flex: 1; }
+.pbtn { flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: none; color: #fff; display: grid; place-items: center; }
+.pbtn:hover { background: rgba(255,255,255,.12); }
+.pbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pbtn svg { width: 22px; height: 22px; fill: currentColor; }
 .play .i-pause, body.playing .play .i-play { display: none; }
 body.playing .play .i-pause { display: block; }
-.player input[type=range] { flex: 1; }
-.time { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; color: #aaa; min-width: 84px; text-align: right; }
+.vol { display: flex; align-items: center; }
+.vol .bar { width: 64px; }
+.vol.no-music { opacity: .45; }
+#mute .i-muted, #mute[data-level=off] .i-vol { display: none; }
+#mute[data-level=off] .i-muted { display: block; }
+#mute[data-level=low] .w2 { display: none; }
+#fullscreen .i-fs-exit, body.fs #fullscreen .i-fs { display: none; }
+body.fs #fullscreen .i-fs-exit { display: block; }
+.time { margin-left: 8px; font-size: 12.5px; color: #ddd; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* 막대(진행·음량): 채워진 만큼 색을 입힌다. --p 는 스크립트가 넣는다 */
+.bar { -webkit-appearance: none; appearance: none; height: 18px; margin: 0; background: transparent; cursor: pointer; --p: 0%; --fill: #fff; }
+.bar.seek { width: 100%; --fill: var(--accent); }
+.bar::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--fill) var(--p), rgba(255,255,255,.28) var(--p)); }
+.bar::-webkit-slider-thumb { -webkit-appearance: none; width: 13px; height: 13px; margin-top: -4.5px; border-radius: 50%; border: 0; background: var(--fill); }
+.bar::-moz-range-track { height: 4px; border-radius: 2px; background: rgba(255,255,255,.28); }
+.bar::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--fill); }
+.bar::-moz-range-thumb { width: 13px; height: 13px; border: 0; border-radius: 50%; background: var(--fill); }
+.bar:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+/* 전체 화면: 미리보기와 재생 줄만 화면을 채운다. 전체 화면 API가 없는 브라우저(아이폰 Safari)도 같은 모습으로 보인다 */
+body.fs { overflow: hidden; }
+body.fs .stage { display: flex; flex-direction: column; position: fixed; inset: 0; z-index: 40; background: #000; }
+body.fs .canvas-wrap { position: relative; top: auto; flex: 1; min-height: 0; background: #000; }
+body.fs .canvas-wrap canvas { border-radius: 0; box-shadow: none; }
+body.fs .export-bar { display: none; }
+body.fs .player { background: #000; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
 .export-bar { display: flex; align-items: center; gap: 10px; padding: 12px 24px 18px; border-top: 1px solid #2a2622; }
 .export-bar .spacer { flex: 1; }
 .quota { font-size: 12px; color: #a59b91; white-space: nowrap; }
@@ -255,7 +283,8 @@ body.doc-page .topbar { background: #fff; }
   .topbar { padding: 0 16px; }
   .photo-panel { padding: 0 16px 6px; border-bottom: 1px solid var(--line); }
   .panel { padding: 4px 16px 28px; }
-  .player { padding: 10px 16px; }
+  .pbtn { width: 40px; height: 40px; }
+  .vol .bar { width: 56px; }
   .export-bar { padding-left: 16px; padding-right: 16px; }
   .styles { padding: 12px 0 14px; }
   .styles-head { padding: 0 16px; }

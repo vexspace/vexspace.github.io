@@ -19,6 +19,7 @@ export const MOTIONS = [
 export const DEFAULT_SETTINGS = {
   template: 'classic', filter: 'auto', sceneDuration: 6, transition: 1.2,
   motion: 1, fadeOut: true, color: 'auto',
+  volume: 1, muted: false, // 배경 음악 음량(0~1)·음소거 — 저장되는 영상에도 그대로 적용된다
 };
 
 export class Renderer {

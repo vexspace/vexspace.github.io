@@ -19,17 +19,26 @@ export function pickMime() {
 
 /** <audio> 를 WebAudio 로 연결: 스피커 + 녹화용 스트림, 페이드아웃용 gain */
 export class AudioBus {
-  constructor(el) { this.el = el; this.ctx = null; }
+  constructor(el) { this.el = el; this.ctx = null; this.volume = 1; }
   ensure() {
     if (this.ctx) return;
     const AC = window.AudioContext || window.webkitAudioContext;
     this.ctx = new AC();
     this.src = this.ctx.createMediaElementSource(this.el);
+    // vol: 사용자가 고른 음량(미리보기와 저장되는 영상에 똑같이 적용) → gain: 끝에서 줄어드는 페이드
+    this.vol = this.ctx.createGain();
+    this.vol.gain.value = this.volume;
     this.gain = this.ctx.createGain();
     this.dest = this.ctx.createMediaStreamDestination();
-    this.src.connect(this.gain);
+    this.src.connect(this.vol);
+    this.vol.connect(this.gain);
     this.gain.connect(this.ctx.destination);
     this.gain.connect(this.dest);
+  }
+  /** 음량 0~1. 스피커와 녹화 양쪽에 적용된다. 오디오 그래프를 만들기 전이면 기억해 두었다가 만들 때 넣는다 */
+  setVolume(v) {
+    this.volume = Math.min(1, Math.max(0, v));
+    if (this.vol) this.vol.gain.setValueAtTime(this.volume, this.ctx.currentTime);
   }
   async resume() {
     this.ensure();
