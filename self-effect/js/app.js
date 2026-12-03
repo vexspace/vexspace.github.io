@@ -14,7 +14,7 @@ const STORE_KEY = 'self-effect:v1';
 const LOOK_COLORS = ['#ffffff', '#f8f1e4', '#ead6a6', '#ffd9e1', '#1f1c1a']; // 글자별 색 견본(전체 글자 색과 같은 목록)
 const OLD_STORE_KEY = 'moving-poster:v2'; // 이름을 바꾸기 전의 키. 남아 있으면 한 번 옮겨 온 뒤 지운다.
 // 영상 만들기 전 확인(만 14세 이상 + 이용약관 + 개인정보 처리방침 동의)의 버전. 약관이나 처리방침이 중요하게 바뀌면 올려서 다시 동의받는다.
-const CONSENT_VERSION = '3';
+const CONSENT_VERSION = '4';
 // 모든 스타일의 기본 글자(언어별). 사용자는 스타일별 글자 칸에서 직접 고친다(정보 입력란 없음).
 const DEFAULT_INFO = {
   ko: { groom: '김민준', bride: '이서연', groomEn: '', brideEn: '', date: '2027-05-22', time: '13:00', venue: '그랜드 웨딩홀 5층 루체홀', message: '저희 결혼합니다' },
@@ -42,6 +42,7 @@ const state = {
   ratio: RATIOS[saved.ratio] ? saved.ratio : '16:9',
   quality: saved.quality || '1080',
   consent: saved.consent || '',
+  aiConsent: saved.aiConsent === true, // [선택] 문의 내용을 AI로 검토·답변 작성하는 데 동의(처리방침 제1·2·8·9조)
   playing: false,
   t: 0,
   serverMp4: false,
@@ -58,7 +59,7 @@ let musicUrl = null;
 let musicName = '';
 
 function persist() {
-  localStorage.setItem(STORE_KEY, JSON.stringify({ settings: state.settings, texts: state.texts, looks: state.looks, ratio: state.ratio, quality: state.quality, consent: state.consent, lang: state.lang }));
+  localStorage.setItem(STORE_KEY, JSON.stringify({ settings: state.settings, texts: state.texts, looks: state.looks, ratio: state.ratio, quality: state.quality, consent: state.consent, aiConsent: state.aiConsent, lang: state.lang }));
 }
 
 function toast(msg, ms = 3200) {
@@ -832,19 +833,45 @@ async function refreshQuota() {
   return q;
 }
 
+// ── 문의: 작은 창에서 [선택] AI 동의를 받은 뒤 메일 앱을 연다 ──
+// 동의 여부는 메일 제목·본문에 표시한다 — 운영자는 표시가 있는 메일만 AI로 처리한다(처리방침).
+// 받는 주소의 +selfeffect 와 제목의 [SelfEffect] 로 Gmail 필터가 라벨을 붙인다.
+const CONTACT_ADDR = 'vexspace.io+selfeffect@gmail.com';
+function contactHref(ai) {
+  const subject = `[SelfEffect] ${t('contact.subject')}${ai ? ` (${t('contact.subject.ai')})` : ''}`;
+  const body = `\n\n\n---\n${t(ai ? 'contact.body.ai' : 'contact.body.noai')}`;
+  return `mailto:${CONTACT_ADDR}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+function syncContact() { $('#contact-mail').href = contactHref($('#contact-ai').checked); }
+function openContact() {
+  $('#contact-ai').checked = state.aiConsent;
+  syncContact();
+  $('#contact').hidden = false;
+}
+const closeContact = () => { $('#contact').hidden = true; };
+document.querySelectorAll('[data-contact]').forEach((el) => el.addEventListener('click', (e) => { e.preventDefault(); openContact(); }));
+$('#contact-ai').addEventListener('change', (e) => { state.aiConsent = e.target.checked; persist(); syncContact(); });
+$('#contact-mail').addEventListener('click', () => { track('setting_changed', { key: 'contact_mail', value: state.aiConsent }); setTimeout(closeContact, 300); });
+$('#contact-cancel').addEventListener('click', closeContact);
+$('#contact').addEventListener('click', (e) => { if (e.target.id === 'contact') closeContact(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#contact').hidden) closeContact(); });
+
 // 영상 만들기 전 확인. 동의한 버전을 브라우저에 기억해 두고, 같은 버전이면 다시 묻지 않는다.
 function askConsent() {
   if (state.consent === CONSENT_VERSION) return Promise.resolve(true);
   const all = $('#consent-all'), items = [$('#consent-age'), $('#consent-terms'), $('#consent-privacy')], ok = $('#consent-ok');
-  const sync = () => { all.checked = items.every((i) => i.checked); ok.disabled = !all.checked; };
+  // [선택] AI 동의는 전체 동의로 함께 켜지지만 「동의하고 영상 만들기」를 켜는 데는 필요 없다
+  const ai = $('#consent-ai');
+  const sync = () => { all.checked = items.every((i) => i.checked) && ai.checked; ok.disabled = !items.every((i) => i.checked); };
   [all, ...items].forEach((i) => { i.checked = false; });
+  ai.checked = state.aiConsent;
   sync();
-  all.onchange = () => { items.forEach((i) => { i.checked = all.checked; }); sync(); };
-  items.forEach((i) => { i.onchange = sync; });
+  all.onchange = () => { [...items, ai].forEach((i) => { i.checked = all.checked; }); sync(); };
+  [...items, ai].forEach((i) => { i.onchange = sync; });
   $('#consent').hidden = false;
   return new Promise((resolve) => {
     const close = (v) => { $('#consent').hidden = true; resolve(v); };
-    ok.onclick = () => { state.consent = CONSENT_VERSION; persist(); close(true); };
+    ok.onclick = () => { state.consent = CONSENT_VERSION; state.aiConsent = ai.checked; persist(); close(true); };
     $('#consent-cancel').onclick = () => close(false);
   });
 }

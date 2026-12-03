@@ -214,6 +214,12 @@ body.exporting .panel, body.exporting .photo-panel, body.exporting .styles, body
 .consent-list .check.all { font-weight: 700; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .consent-list .check em { font-style: normal; color: var(--accent); margin-right: 2px; }
 .consent-list .check a { color: var(--accent); }
+.consent-list .check em.opt { color: var(--muted); }
+.contact-addr { margin: 0 0 14px; }
+.contact-addr code { user-select: all; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-size: 14px; }
+.contact-note { margin: 12px 0 0; }
+.contact-note a { color: var(--accent); }
+#contact-mail { text-decoration: none; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 .crop-card { width: min(640px, calc(100vw - 32px)); }
 .crop-stage { height: min(52vh, 420px); border-radius: 12px; overflow: hidden; background: var(--stage); }

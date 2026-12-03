@@ -107,7 +107,6 @@ const DICT = {
     'link.terms': 'terms.html',
     'link.privacy': 'privacy.html',
     // 문의 메일: 받는 주소의 +selfeffect 와 제목의 [SelfEffect] 로 Gmail 필터가 라벨(SelfEffect-문의)을 붙인다
-    'link.contact': 'mailto:vexspace.io+selfeffect@gmail.com?subject=%5BSelfEffect%5D%20%EB%AC%B8%EC%9D%98',
 
     'modal.making.title': '영상을 만드는 중이에요',
     'modal.making.desc': '실제 재생 속도로 녹화돼요. 완료될 때까지 이 탭을 닫거나 다른 탭으로 이동하지 마세요.',
@@ -128,6 +127,15 @@ const DICT = {
     'consent.all': '전체 동의',
     'consent.age': '<em>[필수]</em> 만 14세 이상입니다',
     'consent.terms': '<em>[필수]</em> <a href="terms.html" target="_blank" rel="noopener">이용약관</a>에 동의합니다',
+    'consent.ai': '<em class="opt">[선택]</em> 문의할 때 보낸 내용을 AI 도구(Anthropic Claude, 미국)로 검토하고 답변을 작성하는 데 동의합니다',
+    'contact.title': '문의하기',
+    'contact.desc': '아래 버튼을 누르면 메일 앱이 열려요. 메일 앱이 없으면 이 주소로 보내 주세요.',
+    'contact.note': '동의하지 않아도 문의할 수 있어요. 동의하면 메일 제목에 표시가 붙고, 그 메일만 AI로 처리해요. 자세한 내용은 <a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a>을 확인해 주세요.',
+    'contact.write': '메일 쓰기',
+    'contact.subject': '문의',
+    'contact.subject.ai': 'AI 처리 동의',
+    'contact.body.ai': 'AI 처리 동의: 예 (이 메일의 내용을 AI 도구로 검토하고 답변을 작성하는 데 동의합니다)',
+    'contact.body.noai': 'AI 처리 동의: 아니요',
     'consent.privacy': '<em>[필수]</em> <a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a>에 동의합니다',
     'consent.ok': '동의하고 영상 만들기',
 
@@ -248,7 +256,6 @@ const DICT = {
     'footer.beta': 'This is a beta service currently provided free of charge. Its terms of use may change, or the service may be discontinued, depending on future operating policy.',
     'link.terms': 'terms-en.html',
     'link.privacy': 'privacy-en.html',
-    'link.contact': 'mailto:vexspace.io+selfeffect@gmail.com?subject=%5BSelfEffect%5D%20Inquiry',
 
     'modal.making.title': 'Making your video',
     'modal.making.desc': 'It records in real time. Please keep this tab open and in front until it finishes.',
@@ -269,6 +276,15 @@ const DICT = {
     'consent.all': 'Agree to all',
     'consent.age': '<em>[Required]</em> I am 14 years of age or older',
     'consent.terms': '<em>[Required]</em> I agree to the <a href="terms-en.html" target="_blank" rel="noopener">Terms of Service</a>',
+    'consent.ai': '<em class="opt">[Optional]</em> I agree to the use of an AI tool (Anthropic Claude, USA) to review my inquiries and draft replies',
+    'contact.title': 'Contact us',
+    'contact.desc': 'The button below opens your email app. If you do not have one, please write to this address.',
+    'contact.note': 'You can contact us without agreeing. If you agree, a mark is added to the email subject and only those emails are handled with AI. See the <a href="privacy-en.html" target="_blank" rel="noopener">Privacy Policy</a> for details.',
+    'contact.write': 'Write an email',
+    'contact.subject': 'Inquiry',
+    'contact.subject.ai': 'AI processing agreed',
+    'contact.body.ai': 'AI processing: Yes (I agree to the use of an AI tool to review this email and draft a reply)',
+    'contact.body.noai': 'AI processing: No',
     'consent.privacy': '<em>[Required]</em> I agree to the <a href="privacy-en.html" target="_blank" rel="noopener">Privacy Policy</a>',
     'consent.ok': 'Agree and make video',
 
