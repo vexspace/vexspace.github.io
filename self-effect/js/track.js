@@ -1,7 +1,7 @@
 // 사용 이벤트 수집 — 어디서 이탈하는지, 어떤 스타일이 쓰이는지, 어디서 오류가 나는지 보기 위한 익명 통계.
 // - 탭을 열 때마다 새로 만드는 임의 번호(sid)로만 묶는다. 브라우저에 저장하지 않아 탭을 닫으면 사라진다.
 // - 내용에 해당하는 값은 보내지 않는다: 사진, 파일 이름, **사용자가 입력한 글자**. 스타일 id·설정 값·글자 수 같은 값만 보낸다.
-// - 이벤트마다 순번(seq)과 탭을 연 뒤 지난 시간(t, ms)을 붙인다. 여러 건을 모아 보내도 순서와 간격을 알 수 있다.
+// - 이벤트마다 순번(seq_id)과 탭을 연 뒤 지난 시간(elapsed_ms)을 붙인다. 여러 건을 모아 보내도 순서와 간격을 알 수 있다.
 // - 이벤트 이름은 서버(backend/src/domain/event)의 EVENT_NAMES 에 있어야 저장된다. 새 이벤트는 양쪽에 함께 넣는다.
 // - 전송 실패는 무시한다. 통계 때문에 화면이 멈추면 안 된다.
 import { api } from './config.js';
@@ -12,7 +12,7 @@ const optedOut = typeof navigator !== 'undefined' && (navigator.doNotTrack === '
 const t0 = performance.now();
 let queue = [];
 let timer = 0;
-let seq = 0;
+let seqId = 0;
 let last = '';        // 직전 이벤트 이름 — 오류가 어느 단계 뒤에 났는지 남기는 데 쓴다
 const once = new Set();
 const pending = new Map();
@@ -31,8 +31,8 @@ function flush() {
 /** 이벤트 하나를 모아 두었다가 3초 뒤(또는 20개가 차면, 탭을 떠날 때) 한꺼번에 보낸다 */
 export function track(name, props = {}) {
   if (optedOut) return;
-  seq += 1;
-  queue.push({ name, props, seq, t: Math.round(performance.now() - t0) });
+  seqId += 1;
+  queue.push({ name, props, seq_id: seqId, elapsed_ms: Math.round(performance.now() - t0) });
   if (name !== 'error') last = name;
   if (queue.length >= 20) flush();
   else if (!timer) timer = setTimeout(flush, 3000);
