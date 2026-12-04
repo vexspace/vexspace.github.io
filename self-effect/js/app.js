@@ -1,7 +1,8 @@
 import { Renderer, DEFAULT_SETTINGS, MOTIONS } from './renderer.js';
 import { TEMPLATES, CATEGORIES } from './templates.js';
 import { formatData, fontsDirty, loadSeenFonts } from './util.js';
-import { exportVideo, AudioBus } from './exporter.js';
+import { AudioBus } from './audio.js';
+import { canEncode, encodeMp4 } from './encoder.js';
 import { api } from './config.js';
 import { track, trackSettled, trackError, newId } from './track.js';
 import { LANGS, t, getLang, setLang, detectLang, applyDom, tplName, tplDesc } from './i18n.js';
@@ -45,7 +46,7 @@ const state = {
   aiConsent: saved.aiConsent === true, // [선택] 문의 내용을 AI로 검토·답변 작성하는 데 동의(처리방침 제1·2·8·9조)
   playing: false,
   t: 0,
-  serverMp4: false,
+  apiUp: false, // 서버(하루 횟수·변환)에 연결되는지
   cat: 'all',
   exporting: false,
 };
@@ -779,7 +780,7 @@ const modal = {
   open() {
     $('#modal').hidden = false;
     $('#modal-title').textContent = t('modal.making.title');
-    $('#modal-desc').textContent = t('modal.making.desc');
+    $('#modal-desc').textContent = t('modal.encode.desc');
     $('#progress-bar').style.width = '0%';
     $('#progress-label').textContent = '0%';
     $('.progress').classList.remove('indeterminate');
@@ -791,13 +792,6 @@ const modal = {
   progress(p, label) {
     $('#progress-bar').style.width = `${Math.round(p * 100)}%`;
     $('#progress-label').textContent = label ?? `${Math.round(p * 100)}%`;
-  },
-  converting() {
-    $('#modal-title').textContent = t('modal.convert.title');
-    $('#modal-desc').textContent = t('modal.convert.desc');
-    $('.progress').classList.add('indeterminate');
-    $('#progress-label').textContent = t('modal.convert.wait');
-    $('#modal-cancel').hidden = true;
   },
   done(url, name, note) {
     $('#modal-title').textContent = t('modal.done.title');
@@ -823,10 +817,10 @@ const modal = {
 $('#modal-cancel').addEventListener('click', () => abortCtrl?.abort());
 $('#modal-close').addEventListener('click', () => modal.close());
 
-// 하루 무료 횟수(서버가 IP로 센다). 서버 변환을 쓰지 않거나 내 컴퓨터에서 띄운 경우 remaining은 null.
+// 하루 무료 횟수(서버가 IP로 센다). 서버에 연결되지 않거나 내 컴퓨터에서 띄운 경우 remaining은 null.
 async function refreshQuota() {
   let q = { remaining: null };
-  if (state.serverMp4) { try { q = await (await fetch(api('quota'))).json(); } catch { /* 확인 실패 시 막지 않는다 */ } }
+  if (state.apiUp) { try { q = await (await fetch(api('quota'))).json(); } catch { /* 확인 실패 시 막지 않는다 */ } }
   const el = $('#quota');
   el.hidden = q.remaining == null;
   if (q.remaining != null) el.textContent = t('quota', { n: q.remaining, limit: q.limit });
@@ -876,26 +870,38 @@ function askConsent() {
   });
 }
 
-async function convertToMp4(blob) {
-  const r = await fetch(api('convert'), { method: 'POST', headers: { 'Content-Type': blob.type || 'application/octet-stream' }, body: blob });
-  if (!r.ok) throw new Error(getLang() === 'ko' ? ((await r.json().catch(() => ({}))).detail || t('err.convert')) : t('err.convert'));
-  return r.blob();
+// 브라우저에서 만든 영상을 저장하기 전에 서버에서 한 번을 쓴다. 다 썼으면 저장하지 않는다.
+// 서버에 닿지 않으면(서버 장애) 막지 않는다 — 서버가 멈춰도 영상은 만들 수 있게.
+class QuotaOutError extends Error {}
+async function claimExport() {
+  let r;
+  try { r = await fetch(api('exports'), { method: 'POST' }); } catch { return; }
+  if (r.status === 429) {
+    const j = await r.json().catch(() => ({}));
+    throw new QuotaOutError(t('quota.out', { limit: j.limit ?? '' }));
+  }
 }
 
 $('#export-btn').addEventListener('click', async () => {
-  closeCrop(); // 맞추던 창이 열려 있으면 닫는다(녹화 중에 값이 바뀌지 않게)
+  closeCrop(); // 맞추던 창이 열려 있으면 닫는다(만드는 중에 값이 바뀌지 않게)
   if (!hasPhoto()) return toast(t('toast.needPhoto'));
-  const q = await refreshQuota();
   const exportId = newId();
-  track('export_clicked', { export_id: exportId, style_id: state.settings.template, ratio: state.ratio, sec: state.settings.sceneDuration, quality: state.quality, music: Boolean(audio.src), server: state.serverMp4 });
+  const [w, h] = exportDims();
+  const withAudio = Boolean(audio.src && musicUrl);
+  track('export_clicked', { export_id: exportId, style_id: state.settings.template, ratio: state.ratio, sec: state.settings.sceneDuration, quality: state.quality, music: withAudio });
+  // 영상은 브라우저에서만 만든다. 만들 수 없는 브라우저는 안내만 하고 횟수를 쓰지 않는다.
+  if (!(await canEncode({ width: w, height: h, fps: 30, withAudio }))) {
+    track('export_unsupported', { export_id: exportId, w, h, music: withAudio });
+    return alert(t('err.unsupported'));
+  }
+  const q = await refreshQuota();
   if (q.remaining === 0) { track('quota_blocked', { export_id: exportId, limit: q.limit }); return toast(t('quota.out', { limit: q.limit }), 5000); }
   if (!(await askConsent())) { track('consent_canceled', { export_id: exportId }); return; }
-  let stage = 'prepare'; // prepare → record → convert → save
+  let stage = 'prepare'; // prepare → encode → claim → save
   const startedAt = performance.now();
   pause();
   state.exporting = true;
   document.body.classList.add('exporting');
-  const [w, h] = exportDims();
   canvas.width = w;
   canvas.height = h;
   modal.open();
@@ -904,37 +910,33 @@ $('#export-btn').addEventListener('click', async () => {
     renderer.render(3, { still: true });
     while (fontsDirty()) await loadSeenFonts();
     const duration = renderer.duration;
-    stage = 'record';
-    const { blob, ext } = await exportVideo({
-      canvas, duration, fps: 30, bus, withAudio: Boolean(audio.src),
+    const s = state.settings;
+    stage = 'encode';
+    const { blob: out, ext: outExt } = await encodeMp4({
+      canvas, duration, fps: 30, signal: abortCtrl.signal,
       render: (t) => { state.t = t; renderer.render(t); },
       onProgress: (p) => modal.progress(p, `${Math.round(p * 100)}%  ·  ${fmtTime(p * duration)} / ${fmtTime(duration)}`),
-      signal: abortCtrl.signal,
+      musicUrl: withAudio ? musicUrl : null, volume: s.muted ? 0 : s.volume,
     });
-    let out = blob, outExt = ext, note = '', converted = false;
-    if (state.serverMp4) {
-      modal.converting();
-      stage = 'convert';
-      try { out = await convertToMp4(blob); outExt = 'mp4'; converted = true; note = t('note.mp4'); }
-      catch (e) {
-        // 변환만 실패: 녹화본을 대신 저장하고 계속 간다
-        trackError('convert', e, { export_id: exportId, mb: Math.round(blob.size / 1048576) });
-        note = t('note.convertFail', { ext: ext.toUpperCase(), msg: e.message });
-      }
-    } else {
-      note = t(ext === 'mp4' ? 'note.savedMp4' : 'note.savedWebm');
-    }
+    // 다 만든 뒤에만 횟수를 쓴다(만들다 실패하거나 취소하면 쓰지 않는다)
+    stage = 'claim';
+    await claimExport();
     stage = 'save';
     const name = `${safeName()}.${outExt}`;
     const url = download(out, name);
-    modal.done(url, name, note);
-    track('export_done', { export_id: exportId, style_id: state.settings.template, ext: outExt, converted, mb: Math.round(out.size / 1048576), took: Math.round((performance.now() - startedAt) / 1000) });
+    modal.done(url, name, t('note.mp4'));
+    track('export_done', { export_id: exportId, style_id: s.template, ext: outExt, mb: Math.round(out.size / 1048576), took: Math.round((performance.now() - startedAt) / 1000) });
   } catch (e) {
     modal.close();
     const took = Math.round((performance.now() - startedAt) / 1000);
     if (e.name === 'AbortError') track('export_canceled', { export_id: exportId, stage, took });
-    else track('export_failed', { export_id: exportId, stage, kind: String(e.name || 'Error').slice(0, 40), msg: String(e.message || '').slice(0, 120), took });
-    toast(e.name === 'AbortError' ? t('toast.canceled') : (e.message || t('toast.exportErr')));
+    else if (e instanceof QuotaOutError) track('quota_blocked', { export_id: exportId, stage });
+    else {
+      if (stage === 'encode') trackError('encode', e, { export_id: exportId });
+      track('export_failed', { export_id: exportId, stage, kind: String(e.name || 'Error').slice(0, 40), msg: String(e.message || '').slice(0, 120), took });
+    }
+    const msg = e.name === 'AbortError' ? t('toast.canceled') : e instanceof QuotaOutError ? e.message : t('toast.exportErr');
+    toast(msg, e instanceof QuotaOutError ? 5000 : undefined);
   } finally {
     state.exporting = false;
     document.body.classList.remove('exporting');
@@ -943,10 +945,6 @@ $('#export-btn').addEventListener('click', async () => {
     updateTimeUI();
     refreshQuota();
   }
-});
-
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden && state.exporting) toast(t('toast.stayTab'), 5000);
 });
 
 // ── 언어 ──
@@ -1007,9 +1005,8 @@ async function init() {
   sizePreview();
   try {
     const r = await fetch(api('health'));
-    const j = await r.json();
-    state.serverMp4 = Boolean(j.ffmpeg);
-  } catch { state.serverMp4 = false; }
+    state.apiUp = r.ok;
+  } catch { state.apiUp = false; }
   syncLangUI();
   track('visit', { lang: state.lang, w: window.innerWidth, h: window.innerHeight, is_mobile: window.innerWidth <= 900 });
 }
