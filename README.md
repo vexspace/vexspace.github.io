@@ -7,7 +7,7 @@
   <a href="https://github.com/vexspace/vexspace.github.io/releases?q=pagemark&expanded=true"><img alt="Pagemark release" src="https://img.shields.io/github/v/release/vexspace/vexspace.github.io?filter=pagemark-*&label=Pagemark&color=1f5f6b"></a>
   <a href="https://github.com/vexspace/vexspace.github.io/releases?q=calit&expanded=true"><img alt="Calit release" src="https://img.shields.io/github/v/release/vexspace/vexspace.github.io?filter=calit-*&label=Calit&color=1f5f6b"></a>
   <a href="https://github.com/vexspace/vexspace.github.io/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/vexspace/vexspace.github.io/total?label=downloads&color=4c4e48"></a>
-  <img alt="Platforms" src="https://img.shields.io/badge/platforms-Android%20%7C%20macOS-eeefe9?labelColor=4c4e48">
+  <img alt="Platforms" src="https://img.shields.io/badge/platforms-Android%20%7C%20macOS%20%7C%20Web-eeefe9?labelColor=4c4e48">
 </p>
 
 <p align="center">
@@ -19,11 +19,13 @@
   <a href="#download">Download</a> •
   <a href="#pagemark">Pagemark</a> •
   <a href="#calit">Calit</a> •
+  <a href="#selfeffect">SelfEffect</a> •
   <a href="#get-in-touch">Get in touch</a>
   <br/>
   <a href="https://vexspace.github.io/" target="_blank">🌐 사이트</a> •
   <a href="https://vexspace.github.io/pagemark/" target="_blank">📖 Pagemark</a> •
   <a href="https://vexspace.github.io/calit/" target="_blank">📅 Calit</a> •
+  <a href="https://vexspace.github.io/self-effect/" target="_blank">🎞️ SelfEffect</a> •
   <a href="https://github.com/vexspace/vexspace.github.io/releases" target="_blank">📦 설치 파일</a>
 </p>
 
@@ -39,7 +41,7 @@
 |:-:|---|---|---|---|
 | <img src="assets/icons/pagemark.png" width="36" alt=""> | [**Pagemark**](#pagemark) | 마크다운 문서를 전자책처럼 한 장씩 넘겨 읽는 뷰어 | Android · macOS | ✅ [바로 받기](#pagemark) |
 | <img src="assets/icons/calit.png" width="36" alt=""> | [**Calit**](#calit) | 기기 캘린더의 일정과 TODO 를 위젯·잠금 화면에서 보고 정리하는 앱 | Android · macOS | ✅ [바로 받기](#calit) |
-| <img src="assets/icons/self-effect.png" width="36" alt=""> | [**SelfEffect**](https://vexspace.github.io/self-effect/) | 사진 한 장으로 무빙포스터 영상을 직접 만드는 웹 서비스 | Web | 🌐 [웹에서 바로 사용](https://vexspace.github.io/self-effect/) |
+| <img src="assets/icons/self-effect.png" width="36" alt=""> | [**SelfEffect**](#selfeffect) | 사진 한 장으로 무빙포스터 영상을 직접 만드는 웹 서비스 | Web | 🌐 [웹에서 바로 사용](https://vexspace.github.io/self-effect/) |
 
 # Download
 
@@ -61,6 +63,14 @@
 기기 캘린더의 일정과 TODO 를 위젯과 잠금 화면에서 바로 보고 정리하는 앱입니다. Android 앱과, 같은 캘린더를 두 쪽 펼침 노트처럼 보는 macOS 앱(위젯 포함)이 있습니다.
 
 📅 [소개 · 내려받기 페이지](https://vexspace.github.io/calit/) · 🔒 [개인정보 처리방침](https://vexspace.github.io/calit/privacy.html) · 📦 [설치 파일](https://github.com/vexspace/vexspace.github.io/releases?q=calit&expanded=true)
+
+## SelfEffect
+
+<img src="assets/icons/self-effect.png" width="56" align="right" alt="SelfEffect 아이콘">
+
+사진 한 장을 올리고 스타일을 고르면 무빙포스터 영상(MP4)을 직접 만들 수 있는 웹 서비스입니다(베타). 설치 없이 브라우저에서 바로 쓰며, 영상도 브라우저에서 만들어집니다.
+
+🎞️ [서비스 바로 가기](https://vexspace.github.io/self-effect/) · 🔒 [개인정보 처리방침](https://vexspace.github.io/self-effect/privacy.html) · 📄 [이용약관](https://vexspace.github.io/self-effect/terms.html)
 
 # Get in touch
 
