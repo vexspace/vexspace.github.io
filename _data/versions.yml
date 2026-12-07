@@ -20,7 +20,7 @@ pagemark:
     variant: Apple Silicon
     icon: apple
     channel: dev
-    size: 127 MB
+    size: 133 MB
   android:
     latest: "1.8.8"
     # minimum: "1.6.0"
