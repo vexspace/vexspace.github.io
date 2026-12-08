@@ -8,5 +8,11 @@ markdown: kramdown
 kramdown:
   input: GFM
   hard_wrap: false
+# ai-trade-arena/ 는 Next.js 정적 빌드라 `_`로 시작하는 폴더·파일(_next, __next.*.txt, _not-found)이 있다.
+# Jekyll은 `_` 로 시작하는 항목을 기본으로 빼므로 명시적으로 넣는다 (ai-trade-arena 레포 워크플로가 밀어 넣는다).
+include:
+  - _next
+  - "__next*"
+  - _not-found
 exclude:
   - README.md
