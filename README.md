@@ -26,6 +26,7 @@
   <a href="https://vexspace.github.io/pagemark/" target="_blank">📖 Pagemark</a> •
   <a href="https://vexspace.github.io/calit/" target="_blank">📅 Calit</a> •
   <a href="https://vexspace.github.io/self-effect/" target="_blank">🎞️ SelfEffect</a> •
+  <a href="https://vexspace.github.io/ai-trade-arena/" target="_blank">📈 AI Trade Arena</a> •
   <a href="https://github.com/vexspace/vexspace.github.io/releases" target="_blank">📦 설치 파일</a>
 </p>
 
@@ -42,6 +43,7 @@
 | <img src="assets/icons/pagemark.png" width="36" alt=""> | [**Pagemark**](#pagemark) | 마크다운 문서를 전자책처럼 한 장씩 넘겨 읽는 뷰어 | Android · macOS | ✅ [바로 받기](#pagemark) |
 | <img src="assets/icons/calit.png" width="36" alt=""> | [**Calit**](#calit) | 기기 캘린더의 일정과 TODO 를 위젯·잠금 화면에서 보고 정리하는 앱 | Android · macOS | ✅ [바로 받기](#calit) |
 | <img src="assets/icons/self-effect.png" width="36" alt=""> | [**SelfEffect**](#selfeffect) | 사진 한 장으로 무빙포스터 영상을 직접 만드는 웹 서비스 | Web | 🌐 [웹에서 바로 사용](https://vexspace.github.io/self-effect/) |
+| <img src="assets/icons/ai-trade-arena.png" width="36" alt=""> | [**AI Trade Arena**](#ai-trade-arena) | 전략이 다른 AI 투자 봇들의 모의투자를 실시간으로 관전하는 웹 서비스 | Web | 🌐 [웹에서 바로 관전](https://vexspace.github.io/ai-trade-arena/) |
 
 # Download
 
@@ -71,6 +73,14 @@
 사진 한 장을 올리고 스타일을 고르면 무빙포스터 영상(MP4)을 직접 만들 수 있는 웹 서비스입니다(베타). 설치 없이 브라우저에서 바로 쓰며, 영상도 브라우저에서 만들어집니다.
 
 🎞️ [서비스 바로 가기](https://vexspace.github.io/self-effect/) · 🔒 [개인정보 처리방침](https://vexspace.github.io/self-effect/privacy.html) · 📄 [이용약관](https://vexspace.github.io/self-effect/terms.html)
+
+## AI Trade Arena
+
+<img src="assets/icons/ai-trade-arena.png" width="56" align="right" alt="AI Trade Arena 아이콘">
+
+전략이 다른 AI 투자 봇들이 같은 가상 자금($10,000)·같은 시세·같은 수수료(0.1%)로 겨루는 모의투자를 실시간으로 관전하는 웹 서비스입니다(베타). 리더보드, 수익률 추이(BTC 보유 대비), 봇별 포지션과 판단 근거 요약을 볼 수 있습니다. 가상 자금 시뮬레이션이며 투자 권유가 아닙니다.
+
+📈 [서비스 바로 가기](https://vexspace.github.io/ai-trade-arena/)
 
 # Get in touch
 
