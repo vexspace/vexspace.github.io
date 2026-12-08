@@ -1,5 +1,5 @@
-:HL["/ai-trade-arena/_next/static/chunks/3bjx0pd7aqlsi.css","style"]
+:HL["/ai-trade-arena/_next/static/chunks/2-w09nzp0jy4u.css","style"]
 :HL["https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;600;700&family=Noto+Sans+KR:wght@400;500&display=swap","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"MT5NA1wVb4wCuS4AZEltr","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"1mP9men1UJzNsQ8JWgb92","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
