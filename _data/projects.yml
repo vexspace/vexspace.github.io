@@ -40,3 +40,11 @@
   platforms: [Web]
   icon: /assets/icons/self-effect.png
   docs_note: 웹에서 바로 사용   # 공개 문서 수 자리에 대신 보일 문구(문서가 Jekyll 페이지가 아니라 세지지 않는다)
+- slug: ai-trade-arena      # 2026-12-08 추가. 웹 서비스라 카드가 대시보드(/ai-trade-arena/)로 바로 간다.
+  name: AI Trade Arena       # /ai-trade-arena/ 폴더는 vexspace/ai-trade-arena 의 publish-frontend 워크플로가 frontend/out 을 통째로 밀어 넣는다(index.md 를 두지 말 것).
+  blurb: 전략이 다른 AI 투자 봇들이 같은 가상 자금으로 겨루는 모의투자를 실시간으로 관전하는 웹 서비스
+  status: 베타
+  status_kind: live
+  platforms: [Web]
+  icon: /assets/icons/ai-trade-arena.png
+  docs_note: 웹에서 바로 관전
