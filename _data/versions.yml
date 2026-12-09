@@ -32,8 +32,8 @@ pagemark:
     size: 6.9 MB
 calit:
   macos:
-    latest: "1.6.4"
-    url: https://github.com/vexspace/vexspace.github.io/releases/download/calit-v1.6.4/Calit-1.6.4-arm64.dmg
+    latest: "1.6.5"
+    url: https://github.com/vexspace/vexspace.github.io/releases/download/calit-v1.6.5/Calit-1.6.5-arm64.dmg
     os: macOS
     variant: Apple Silicon
     icon: apple
