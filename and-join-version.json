@@ -1,0 +1,8 @@
+---
+layout: null
+permalink: /and-join/version.json
+# 원본은 _data/versions.yml — 여기서 고치지 않는다. calit-version.json 과 같은 모양(+size).
+# and-join 맥 앱(0.1.3부터)이 이 주소를 읽어 새 버전을 권유하고 앱 안에서 바꿔 끼운다. minimum 은 지금 없음(강제 업데이트 안 함).
+# and-join/ 폴더 밖에 두는 이유: calit·pagemark 와 같다.
+---
+{% assign v = site.data.versions["and-join"] %}{ "and-join": { {% for p in v %}"{{ p[0] }}": { "latest": {{ p[1].latest | jsonify }}{% if p[1].minimum %}, "minimum": {{ p[1].minimum | jsonify }}{% endif %}, "url": {{ p[1].url | jsonify }}, "size": {{ p[1].size | jsonify }} }{% unless forloop.last %}, {% endunless %}{% endfor %} } }
