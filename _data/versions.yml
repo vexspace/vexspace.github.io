@@ -51,8 +51,8 @@ calit:
     size: 17.1 MB
 and-join:
   macos:
-    latest: "0.1.8"
-    url: https://github.com/vexspace/vexspace.github.io/releases/download/and-join-v0.1.8/and-join-0.1.8-arm64.dmg
+    latest: "0.1.9"
+    url: https://github.com/vexspace/vexspace.github.io/releases/download/and-join-v0.1.9/and-join-0.1.9-arm64.dmg
     os: macOS
     variant: Apple Silicon
     icon: apple
