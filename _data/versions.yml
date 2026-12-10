@@ -49,3 +49,12 @@ calit:
     icon: android
     channel: dev
     size: 17.1 MB
+and-join:
+  macos:
+    latest: "0.1.0"
+    url: https://github.com/vexspace/vexspace.github.io/releases/download/and-join-v0.1.0/and-join-0.1.0-arm64.dmg
+    os: macOS
+    variant: Apple Silicon
+    icon: apple
+    channel: dev
+    size: 1.2 MB
