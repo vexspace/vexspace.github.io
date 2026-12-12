@@ -41,9 +41,9 @@ calit:
     channel: dev
     size: 7.3 MB
   android:
-    latest: "1.6.7"
+    latest: "1.6.8"
     minimum: "1.6.4"   # 2026-12-09 대표 결정 — 🔒 비밀 일기 출시, 옛 앱이 비밀 일기 본문을 고쳐 망가뜨리지 않게 1.6.3 이하 차단
-    url: https://github.com/vexspace/vexspace.github.io/releases/download/calit-v1.6.7/Calit-1.6.7.apk
+    url: https://github.com/vexspace/vexspace.github.io/releases/download/calit-v1.6.8/Calit-1.6.8.apk
     os: Android
     variant: APK
     icon: android
