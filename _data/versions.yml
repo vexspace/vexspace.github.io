@@ -32,9 +32,9 @@ pagemark:
     size: 6.9 MB
 calit:
   macos:
-    latest: "1.6.12"
+    latest: "1.6.13"
     minimum: "1.6.6"   # 2026-12-09 대표 결정 — 🔒 비밀 일기 출시, 옛 앱이 비밀 일기 본문을 고쳐 망가뜨리지 않게 1.6.5 이하 차단
-    url: https://github.com/vexspace/vexspace.github.io/releases/download/calit-v1.6.12/Calit-1.6.12-arm64.dmg
+    url: https://github.com/vexspace/vexspace.github.io/releases/download/calit-v1.6.13/Calit-1.6.13-arm64.dmg
     os: macOS
     variant: Apple Silicon
     icon: apple
