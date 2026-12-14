@@ -5,6 +5,7 @@ import { AudioBus } from './audio.js';
 import { canEncode, encodeMp4 } from './encoder.js';
 import { api } from './config.js';
 import { track, trackSettled, trackError, newId } from './track.js';
+import { initAnalytics, bindAnalyticsBanner, bindRequiredConsent } from './analytics.js';
 import { LANGS, t, getLang, setLang, detectLang, applyDom, tplName, tplDesc } from './i18n.js';
 import { cropKey, getCrop } from './crop.js';
 import { initCropDialog, openCrop, closeCrop } from './crop-dialog.js';
@@ -15,7 +16,7 @@ const STORE_KEY = 'self-effect:v1';
 const LOOK_COLORS = ['#ffffff', '#f8f1e4', '#ead6a6', '#ffd9e1', '#1f1c1a']; // 글자별 색 견본(전체 글자 색과 같은 목록)
 const OLD_STORE_KEY = 'moving-poster:v2'; // 이름을 바꾸기 전의 키. 남아 있으면 한 번 옮겨 온 뒤 지운다.
 // 영상 만들기 전 확인(만 14세 이상 + 이용약관 + 개인정보 처리방침 동의)의 버전. 약관이나 처리방침이 중요하게 바뀌면 올려서 다시 동의받는다.
-const CONSENT_VERSION = '4';
+const CONSENT_VERSION = '5';
 // 모든 스타일의 기본 글자(언어별). 사용자는 스타일별 글자 칸에서 직접 고친다(정보 입력란 없음).
 const DEFAULT_INFO = {
   ko: { groom: '김민준', bride: '이서연', groomEn: '', brideEn: '', date: '2027-05-22', time: '13:00', venue: '그랜드 웨딩홀 5층 루체홀', message: '저희 결혼합니다' },
@@ -1011,6 +1012,10 @@ async function init() {
   track('visit', { lang: state.lang, w: window.innerWidth, h: window.innerHeight, is_mobile: window.innerWidth <= 900 });
 }
 init();
+// Google Analytics(Firebase): release 는 동의한 경우에만, develop 은 열자마자 불러온다(env.js). 실패해도 화면에는 영향 없음 — analytics.js
+bindAnalyticsBanner($('#ga-consent'), [$('#ga-settings')]);
+bindRequiredConsent($('#ga-required')); // develop 만: 필수 동의 창
+initAnalytics();
 
 // 테스트/자동화용 훅
 window.__poster = { state, renderer, addFiles, applyAll, bus };

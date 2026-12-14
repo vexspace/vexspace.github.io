@@ -170,8 +170,32 @@
     <a href="terms.html" data-i18n="footer.terms" data-i18n-attr="href:link.terms">이용약관</a>
     <a href="privacy.html" data-i18n-attr="href:link.privacy"><b data-i18n="footer.privacy">개인정보 처리방침</b></a>
     <a href="mailto:vexspace.io+selfeffect@gmail.com" data-contact data-i18n="footer.contact">문의</a>
+    <a href="#" id="ga-settings" data-i18n="footer.analytics">통계 설정</a>
     <span>© 2026 vexspace</span>
   </footer>
+
+  <div class="ga-consent" id="ga-consent" role="region" aria-label="통계 수집 동의" data-i18n-attr="aria-label:ga.label" hidden>
+    <p data-i18n-html="ga.text">방문 통계를 위해 <b>Google Analytics</b>를 써도 될까요? 동의하면 쿠키(<code>_ga</code>)를 저장하고 방문·기기 정보와 IP 주소가 미국 Google LLC로 전송돼요. 거부해도 이용에 제한은 없고, 푸터의 「통계 설정」에서 언제든 바꿀 수 있어요. <a href="privacy.html#analytics" target="_blank" rel="noopener">자세히</a></p>
+    <div class="ga-actions">
+      <button type="button" class="btn small ghost" data-ga="decline" data-i18n="ga.decline">거부</button>
+      <button type="button" class="btn small primary" data-ga="accept" data-i18n="ga.accept">동의</button>
+    </div>
+  </div>
+
+  <!-- develop 빌드 필수 동의(env.js CONSENT_REQUIRED). 동의 전에는 뒤 화면을 쓸 수 없다 — analytics.js bindRequiredConsent -->
+  <div class="modal ga-required" id="ga-required" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="ga-required-title">
+      <h3 id="ga-required-title" data-i18n="gaReq.title">이용 통계 수집 동의</h3>
+      <p class="modal-desc" data-i18n-html="gaReq.text">SelfEffect는 서비스 개선을 위해 <b>Google Analytics(Firebase)</b>로 이용 통계를 수집해요. 사이트를 여는 순간부터 쿠키(<code>_ga</code>)에 저장한 임의 식별값, 방문·화면 조회 정보, 기기·브라우저 정보, IP 주소로 추정한 대략적인 지역이 미국 Google LLC로 전송되고 14개월 보관돼요. 올린 사진과 입력한 글자는 보내지 않아요.</p>
+      <p class="ga-required-must" data-i18n="gaReq.must">동의하지 않으면 서비스를 이용할 수 없습니다.</p>
+      <p class="modal-desc" data-i18n-html="gaReq.more"><a href="privacy.html#analytics" target="_blank" rel="noopener">개인정보 처리방침</a>에서 자세히 볼 수 있어요. 한 번 동의하면 이 브라우저에서는 다시 묻지 않아요.</p>
+      <p class="ga-required-notice" data-ga-required="notice" role="alert" data-i18n="gaReq.notice" hidden>동의해야 이용할 수 있어요.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" data-ga-required="decline" data-i18n="gaReq.decline">동의하지 않음</button>
+        <button type="button" class="btn primary" data-ga-required="accept" data-i18n="gaReq.accept">동의하고 시작하기</button>
+      </div>
+    </div>
+  </div>
 
   <div class="modal" id="modal" hidden>
     <div class="modal-card">

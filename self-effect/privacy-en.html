@@ -18,7 +18,7 @@
 
   <main class="doc">
     <h1>SelfEffect Privacy Policy</h1>
-    <p class="meta">Effective date: December 5, 2026</p>
+    <p class="meta">Effective date: December [TBD], 2026</p>
     <p class="meta">This is an English translation provided for convenience. If there is any discrepancy, the <a href="privacy.html">Korean version</a> prevails.</p>
 
     <p>vexspace (an individual developer; the “Operator”) processes personal information in the course of providing the web service <b>SelfEffect</b> (the “Service”), operating the servers used for the Service, and handling inquiries. To protect the freedom and rights of data subjects, the Operator complies with the Personal Information Protection Act (PIPA) and related laws and regulations, processes personal information lawfully, and manages it safely.</p>
@@ -84,6 +84,13 @@
         <td>Analyzing usage, improving features, and identifying the cause of errors</td>
         <td>A random identifier newly created for each visit (tab); usage information (type, order and time of events, selected style and setting values, screen language and size, width and height of the uploaded photo, which text field was edited and the number of characters, time taken to create a video and file size); and error information (the step at which an error occurred, its type and message). Photos, file names, the content of entered text and IP addresses are not included</td>
       </tr>
+      <tr>
+        <td>Item 1 of the same paragraph (consent)</td>
+        <td>Usage statistics (Google Analytics)</td>
+        <td><span data-analytics-mode="release">Generated automatically when the Service screen is opened, only if the user has given optional consent</span><span data-analytics-mode="develop">Generated automatically from the moment the Service screen is opened (required consent — collected from the time of access, before the consent window appears)</span></td>
+        <td>Analyzing visits and page views, improving features</td>
+        <td>A random identifier stored in a cookie (per browser); visit and page view information (time, page address and title, referral source); device and browser information (type, operating system, screen size, language); and approximate location estimated from the IP address. Photos, file names and the content of entered text are not included</td>
+      </tr>
     </table></div>
 
     <h3>Information processed only within the user's browser</h3>
@@ -135,6 +142,7 @@
     <h3>Usage statistics</h3>
     <ol>
       <li>Usage statistics: 180 days from the date of collection</li>
+      <li>Google Analytics usage statistics: from the date of collection until the end of the Google Analytics data retention setting (14 months). Cookies stored in the browser last up to 2 years</li>
     </ol>
 
     <h3>Server access logs</h3>
@@ -145,7 +153,7 @@
     <p>(2) Personal information is destroyed by the following methods.</p>
     <ul>
       <li>Abuse prevention information: automatically deleted from the server once the retention period has passed.</li>
-      <li>Usage statistics: automatically deleted from the database when the retention period expires.</li>
+      <li>Usage statistics: automatically deleted from the database when the retention period expires. Google Analytics data is automatically deleted by Google when the retention period expires.</li>
       <li>Inquiry emails: deleted using the delete function of the mail service once the retention period has passed.</li>
       <li>Paper documents: the Operator does not use paper documents on which personal information is recorded.</li>
     </ul>
@@ -164,6 +172,7 @@
       <tr><td>GitHub, Inc. (GitHub Pages)</td><td>Hosting and delivery of the Service's screen files</td><td>IP address, browser information (User-Agent), date, time and path of request</td><td><a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">GitHub Privacy Statement</a></td></tr>
       <tr><td>Anthropic PBC (Claude)</td><td>Providing a generative AI service that assists with analyzing inquiries and drafting replies (only for inquiries with consent)</td><td>Email address, subject, body and attachments of inquiry emails that carry a consent mark</td><td><a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noopener">Anthropic Privacy Policy</a></td></tr>
       <tr><td>Google LLC (Gmail)</td><td>Sending, receiving, and storing emails for replies to inquiries and for the exercise of personal information rights</td><td>Email address, email subject, body and attachments, and date and time of sending and receipt</td><td><a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy Policy</a></td></tr>
+      <tr><td>Google LLC (Google Analytics)</td><td>Collecting and analyzing usage statistics</td><td>The Google Analytics usage statistics items in Article 2</td><td><a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">How Google uses information from sites that use its services</a></td></tr>
     </table></div>
     <p>(2) The Operator limits the purpose and scope of the outsourced tasks to the minimum necessary, and if an outsourcee or the content of an outsourced task changes, the Operator will reflect the change in this Privacy Policy and publish it.</p>
 
@@ -179,6 +188,15 @@
         <td>Delivery of the font files used on screen and in videos</td>
         <td>When the Service screen is opened or the style is changed, the user's browser sends a request directly to Google's servers over an encrypted network</td>
         <td>In accordance with Google's policies (<a href="https://developers.google.com/fonts/faq/privacy" target="_blank" rel="noopener">Google Fonts privacy information</a>)</td>
+      </tr>
+      <tr>
+        <td>Google LLC (Google Analytics) · <a href="https://support.google.com/policies/contact/general_privacy_form" target="_blank" rel="noopener">Privacy inquiries</a></td>
+        <td>United States and countries where Google's facilities are located</td>
+        <td>Item 1 of the same paragraph (consent)</td>
+        <td>The Google Analytics usage statistics items in Article 2, IP address</td>
+        <td>Collecting and analyzing usage statistics</td>
+        <td><span data-analytics-mode="release">Only if the user has consented: when the Service screen is opened, the user's browser sends the data directly to Google's servers over an encrypted network</span><span data-analytics-mode="develop">From the moment the Service screen is opened, the user's browser sends the data directly to Google's servers over an encrypted network</span></td>
+        <td>The Google Analytics retention period in Article 4</td>
       </tr>
       <tr>
         <td>Google LLC (Gmail) · <a href="https://support.google.com/policies/contact/general_privacy_form" target="_blank" rel="noopener">Privacy inquiries</a></td>
@@ -217,12 +235,43 @@
         <td>The period set out in GitHub's privacy statement</td>
       </tr>
     </table></div>
-    <p>(2) Font requests do not include the photo uploaded by the user, the text entered, or the video. The transfer to Gmail occurs only when the user sends an email to the Operator, and the transfer to Anthropic occurs only when the user has also consented to the use of generative AI. Tailscale processes only the connection information generated when connecting to the server, and its relay servers cannot decrypt or read the encrypted content being transmitted.</p>
+    <p>(2) Font requests do not include the photo uploaded by the user, the text entered, or the video. The transfer to Gmail occurs only when the user sends an email to the Operator, the transfer to Anthropic occurs only when the user has also consented to the use of generative AI, and <span data-analytics-mode="release">the transfer to Google Analytics occurs only when the user has consented to the collection of usage statistics.</span><span data-analytics-mode="develop">the transfer to Google Analytics occurs whenever the Service screen is opened.</span> Tailscale processes only the connection information generated when connecting to the server, and its relay servers cannot decrypt or read the encrypted content being transmitted.</p>
 
     <h2>Article 10 (Installation, Operation, and Refusal of Devices that Automatically Collect Personal Information)</h2>
-    <p>(1) The Operator <b>does not use cookies or advertising tools</b> in the Service. Usage statistics are collected directly on the Operator's server without external analytics tools (Article 2), and are not collected if the browser's “Do Not Track” or Global Privacy Control setting is turned on.</p>
-    <p>(2) The Service uses the browser's storage (localStorage) to keep the user's settings, edited text, and consent confirmation information for the next time the Service is opened. This information is stored only on the user's device, is not transmitted to the server, and is erased when the site data is deleted in the browser settings.</p>
-    <p>(3) The Service screen loads fonts from Google Fonts, and in this process the user's browser connects directly to Google's servers (Article 9).</p>
+    <p>(1) The Operator does not use advertising tools in the Service. Usage statistics are collected directly on the Operator's server (Article 2) and are not collected if the browser's “Do Not Track” or Global Privacy Control setting is turned on.</p>
+    <p data-analytics-mode="develop">(2) Visit and page view statistics are collected with Google Analytics <b>from the moment the Service screen is opened</b> (Articles 2 and 9). In that case, cookies (<code>_ga</code>, <code>_ga_*</code>) are stored to distinguish visiting browsers. This collection is a <b>required consent</b> for using the Service: consent is requested in a consent window on the first visit, and <b>if the user does not agree, the Service cannot be used</b>. Collection begins from the time of access, before the consent window appears, regardless of the browser's “Do Not Track” or Global Privacy Control setting. The consent is recorded in the browser's storage, and once given it is not requested again.</p>
+    <p data-analytics-mode="develop">(3) Consent can be withdrawn at any time with the button below or by deleting the site data in the browser. After withdrawal, the Service cannot be used until consent is given again. Information already collected is deleted when the retention period in Article 4 expires.</p>
+    <div class="ga-status" data-analytics-mode="develop">
+      <span>Required usage statistics consent in this browser: <b id="ga-req-state">checking</b></span>
+      <button type="button" class="btn small" id="ga-req-revoke">Withdraw consent (stop using the Service)</button>
+    </div>
+    <script type="module">
+      import { requiredConsentGiven, setRequiredConsent } from './js/analytics.js';
+      const show = () => { document.getElementById('ga-req-state').textContent = requiredConsentGiven() ? 'Agreed' : 'Not agreed (Service unavailable)'; };
+      document.getElementById('ga-req-revoke').onclick = () => { setRequiredConsent(false); show(); };
+      show();
+    </script>
+    <p data-analytics-mode="release">(2) Visit and page view statistics are collected with Google Analytics <b>only if the user agrees in the notice on the Service screen</b> (Articles 2 and 9). In that case, cookies (<code>_ga</code>, <code>_ga_*</code>) are stored to distinguish visiting browsers. Without consent, Google Analytics is not loaded and no cookies are stored, and declining does not limit the use of the Service. If the browser's “Do Not Track” or Global Privacy Control setting is turned on, consent is not requested and nothing is collected.</p>
+    <p data-analytics-mode="release">(3) Consent can be withdrawn at any time with “Analytics settings” at the bottom of the Service screen or with the button below. After withdrawal, nothing more is collected and the Google Analytics cookies stored in the browser are deleted.</p>
+    <div class="ga-status" id="analytics" data-analytics-mode="release">
+      <span>Google Analytics collection in this browser: <b id="ga-state">checking</b></span>
+      <button type="button" class="btn small" id="ga-grant">Agree</button>
+      <button type="button" class="btn small" id="ga-revoke">Withdraw consent</button>
+    </div>
+    <script type="module">
+      import { analyticsChoice, browserOptedOut, setAnalyticsConsent, initAnalytics, onAnalyticsChoice } from './js/analytics.js';
+      const label = { granted: 'Agreed (collecting)', denied: 'Declined (not collecting)', '': 'Not chosen (not collecting)' };
+      const show = () => { document.getElementById('ga-state').textContent = browserOptedOut ? 'Not collecting (browser tracking refusal setting)' : label[analyticsChoice()]; };
+      document.getElementById('ga-grant').hidden = browserOptedOut;
+      document.getElementById('ga-revoke').hidden = browserOptedOut;
+      document.getElementById('ga-grant').onclick = () => setAnalyticsConsent(true);
+      document.getElementById('ga-revoke').onclick = () => setAnalyticsConsent(false);
+      onAnalyticsChoice(show);
+      show();
+      initAnalytics();
+    </script>
+    <p>(4) The Service uses the browser's storage (localStorage) to keep the user's settings, edited text, and consent confirmation information (including the usage statistics consent choice) for the next time the Service is opened. This information is stored only on the user's device, is not transmitted to the server, and is erased when the site data is deleted in the browser settings.</p>
+    <p>(5) The Service screen loads fonts from Google Fonts, and in this process the user's browser connects directly to Google's servers (Article 9).</p>
 
     <h2>Article 11 (Rights and Obligations of Data Subjects and Legal Representatives and How to Exercise Them)</h2>
     <p>(1) A data subject may request the Operator to provide access to, correct, delete, or suspend the processing of his or her personal information. These rights may also be exercised through a legal representative or a duly authorized person.</p>
@@ -256,12 +305,14 @@
     <p>The above institutions are separate from the Operator. Inquiries about the Service's own processing of personal information may first be made to the Privacy Officer in Article 13.</p>
 
     <h2>Article 15 (Changes to the Privacy Policy)</h2>
-    <p>(1) This Privacy Policy applies from December 5, 2026.</p>
+    <p>(1) This Privacy Policy applies from December [TBD], 2026.</p>
     <p>(2) If there is a change to matters that have a significant effect on the rights of data subjects, such as the items of personal information processed, the purposes of processing, provision to third parties, outsourcing of processing, or overseas transfer, the Operator will give notice of the changes and the effective date through the Service screen or this page before they take effect.</p>
     <ul>
       <li>Initial effective date: November 30, 2026</li>
       <li>Amended December 2, 2026: the contact form on the Service screen was discontinued, and the related items processed, outsourcing and overseas transfers (Notion, Anthropic) were removed. Inquiries are received by email.</li>
       <li>Amended December 5, 2026: added the use of a generative AI service for inquiries the user has consented to, and the outsourcing and overseas transfer to Anthropic. Changed so that videos are created only in the user's browser, and deleted the MP4 video conversion (transmission to the server) item.</li>
+      <li>Amended December [TBD], 2026: added, only for users who consent, the collection of visit and page view statistics with Google Analytics, the use of cookies, and the outsourcing and overseas transfer to Google.</li>
+      <li data-analytics-mode="develop">Amended December 14, 2026 (development version): Google Analytics usage statistics are collected from the moment the Service screen is opened, and this was changed to a required consent for using the Service (the Service cannot be used without consent).</li>
       <li>Address where the Privacy Policy is published: <a href="https://vexspace.github.io/self-effect/privacy.html">https://vexspace.github.io/self-effect/privacy.html</a></li>
     </ul>
   </main>
@@ -272,5 +323,10 @@
     <a href="mailto:vexspace.io+selfeffect@gmail.com?subject=%5BSelfEffect%5D%20Inquiry">Contact</a>
     <span>© 2026 vexspace</span>
   </footer>
+    <script type="module">
+      // Show only the paragraphs for this build's analytics consent mode (js/env.js ANALYTICS_MODE)
+      import { ANALYTICS_MODE } from './js/env.js';
+      document.querySelectorAll('[data-analytics-mode]').forEach((el) => { el.hidden = el.dataset.analyticsMode !== ANALYTICS_MODE; });
+    </script>
 </body>
 </html>
