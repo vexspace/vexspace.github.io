@@ -68,6 +68,14 @@ layout: default
 {{ content }}
   </div>
 {% if dl %}
+  {% comment %}내려받기 비밀번호 (2026-12-22) — 주소를 페이지에 적지 않고, 서버가 비밀번호를 확인한 뒤 준다.{% endcomment %}
+  <dialog class="gate" data-gate="{{ page.project }}" data-api="{{ site.gate_api }}" aria-labelledby="gate-title">
+    <button type="button" class="gate-close" aria-label="닫기">×</button>
+    <h2 id="gate-title">{{ proj.name }} 다운로드</h2>
+    <p class="gate-what"></p>
+        {% include gate-form.html action="받기" %}
+  </dialog>
+  <script type="module" src="{{ '/assets/js/gate-download.js' | relative_url }}"></script>
   <script>
     (function () {
       var drops = [].slice.call(document.querySelectorAll('details.dl')); if (!drops.length) return

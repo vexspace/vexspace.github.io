@@ -1,0 +1,20 @@
+---
+layout: default
+---
+{% assign proj = site.data.projects | where: "slug", page.project | first %}
+    {% comment %}웹앱 잠금 화면 (2026-12-22). 웹앱 파일은 locked/<slug>/ 에 암호화돼 있고 비밀번호는 서버가 확인한다 — scripts/lock-web.mjs, README "비밀번호 잠금".{% endcomment %}
+    <section class="project-head">
+      <img class="mark" src="{{ proj.icon | relative_url }}" alt="{{ proj.name }} 아이콘" width="64" height="64">
+      <div>
+        <h1>{{ proj.name }}</h1>
+        <p>{{ proj.blurb }}</p>
+        <div class="meta"><span class="status {{ proj.status_kind }}">{{ proj.status }}</span>{% for pf in proj.platforms %}<span class="chip">{{ pf }}</span>{% endfor %}</div>
+      </div>
+    </section>
+    <section class="gate-box" data-gate data-slug="{{ page.project }}" data-api="{{ site.gate_api }}">
+        <h2>비밀번호를 입력하면 열립니다</h2>
+        {% include gate-form.html action="열기" %}
+        <noscript><p class="gate-msg bad">자바스크립트를 켜야 열 수 있습니다.</p></noscript>
+    </section>
+{% if proj.links %}    <p class="gate-links">{% for l in proj.links %}<a href="{{ l.url | relative_url }}">{{ l.name }}</a>{% endfor %}</p>
+{% endif %}    <script type="module" src="{{ '/assets/js/gate-web.js' | relative_url }}"></script>

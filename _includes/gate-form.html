@@ -1,0 +1,5 @@
+{% comment %}비밀번호 입력 — 잠금 화면(_layouts/gate.html)과 내려받기 창(_layouts/project.html)이 함께 쓴다. 확인은 서버가 한다(_config.yml gate_api).{% endcomment %}<form class="gate-form" autocomplete="off">
+          <label for="gate-pw">비밀번호</label>
+          <div class="gate-line"><input id="gate-pw" name="pw" type="password" required maxlength="128" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"><button type="submit">{{ include.action }}</button></div>
+          <p class="gate-msg" role="status" aria-live="polite"></p>
+        </form>
