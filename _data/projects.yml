@@ -43,14 +43,6 @@
     - { name: 개인정보 처리방침, url: /self-effect/privacy.html }
     - { name: 이용약관, url: /self-effect/terms.html }
   docs_note: 비밀번호로 열기   # 공개 문서 수 자리에 대신 보일 문구(문서가 Jekyll 페이지가 아니라 세지지 않는다)
-- slug: ai-trade-arena      # 2026-12-08 추가. 웹 서비스라 카드가 대시보드(/ai-trade-arena/)로 바로 간다.
-  name: AI Trade Arena       # 2026-12-22 부터 화면은 locked/ai-trade-arena/ 의 암호화 묶음이다. 새로 게시할 때는 scripts/lock-web.mjs 로 넣는다(원본을 그대로 밀어 넣으면 사이트에 나가지 않는다).
-  blurb: 전략이 다른 AI 투자 봇들이 같은 가상 자금으로 겨루는 모의투자를 실시간으로 관전하는 웹 서비스
-  status: 베타
-  status_kind: live
-  platforms: [Web]
-  icon: /assets/icons/ai-trade-arena.png
-  docs_note: 비밀번호로 열기
 - slug: and-join            # 2026-12-10 추가. 맥 앱 테스트 빌드(소스 저장소 vexspace/and-join 은 비공개). 내려받기는 _data/versions.yml
   name: and-join             # install/macos.md 의 xattr 줄이 이 이름으로 /Applications/<name>.app 을 만든다 — dmg 안 앱 이름도 and-join.app 으로 맞춘다.
   blurb: 안드로이드 폰을 맥 화면 옆에 두고, 맥의 마우스와 키보드로 폰을 바로 조작하는 앱 — macOS

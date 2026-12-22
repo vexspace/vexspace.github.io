@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 bad=0; fail() { echo "::error::$1"; bad=1; }
-[ -z "$(git ls-files ai-trade-arena)" ] || fail "ai-trade-arena/ 에 잠기지 않은 웹앱 파일이 있다 — scripts/lock-web.mjs 로 넣을 것"
+[ -z "$(git ls-files ai-trade-arena)" ] || fail "ai-trade-arena/ 는 2026-12-22 에 내린 프로덕트다 — 파일이 다시 들어왔다"
 extra=$(git ls-files self-effect | grep -vE '^self-effect/((privacy|terms)(-en)?\.html|css/style\.css|js/(analytics|env)\.js)$' || true)
 [ -z "$extra" ] || fail "self-effect/ 에 잠기지 않은 파일이 있다: $extra"
 leak=$(git grep -lE 'releases/(download|latest)|\]\.url' -- _includes _layouts index.md install '*/index.md' || true)
